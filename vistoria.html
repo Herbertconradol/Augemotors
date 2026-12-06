@@ -1538,9 +1538,17 @@ function fichaVeiculo(id){
      :'<div class="tiny">Nenhuma vistoria finalizada.</div>')+'</div>'
    +'<div class="mact2"><button class="btn ghost" id="fvEdit">✏️ Editar</button><button class="btn ghost" id="fvVst">📷 Vistoria</button></div>'
    +'<div class="mact2"><button class="btn ghost" id="fvKm">📏 Registrar KM</button><button class="btn ghost" id="fvMnt">🔧 Nova OS</button></div>'
+   +'<div class="mact2"><button class="btn ghost" id="fvDel" style="color:var(--danger)">🗑 Excluir veículo</button></div>'
    +'<div class="mact2"><button class="btn" id="fvClose">Fechar</button></div>',
   function(mo){
     mo.querySelector('#fvClose').onclick=closeModal;
+    mo.querySelector('#fvDel').onclick=function(){
+      var locx=locAtivaOf(v.id);
+      var msg='Excluir '+veiLabel(v)+' ('+v.placa+') da frota?'+(locx?' A locação ativa com '+locx.clienteNome+' será encerrada.':'')+' Vistorias e manutenções ficam no histórico. Não dá pra desfazer.';
+      if(!confirm(msg))return;
+      if(locx){locx.status='encerrado';locx.fim=todayISO();put('locacoes',locx)}
+      rem('veiculos',v.id).then(function(){closeModal();refreshHome().then(function(){toast('Veículo excluído da frota ✓')})});
+    };
     mo.querySelector('#fvEdit').onclick=function(){closeModal();formVeiculo(v)};
     mo.querySelector('#fvVst').onclick=function(){
       closeModal();
@@ -1573,7 +1581,7 @@ function renderCli(){
       +'<td>'+kmf(l.kmEntrega||0)+(l.kmDevolucao!=null?' → '+kmf(l.kmDevolucao):'')+'</td><td>'+brl(l.valorSem||0)+'</td>'
       +'<td><button class="btn ghost small" data-pag="'+l.id+'">💰 '+(l.pagamentos||[]).length+' pagas'+(pendDe(l)?' ⚠️':'')+'</button></td>'
       +'<td><span class="badge '+b[0]+'">'+b[1]+'</span></td>'
-      +'<td>'+(l.status==='ativo'?'<button class="btn ghost small" data-fim="'+l.id+'">Encerrar</button>':'<button class="btn ghost small" data-reloc="'+l.id+'">Locar de novo</button>')+'</td></tr>';
+      +'<td>'+(l.status==='ativo'?'<button class="btn ghost small" data-fim="'+l.id+'">Encerrar</button>':'<button class="btn ghost small" data-reloc="'+l.id+'">Locar de novo</button> <button class="btn ghost small" data-del="'+l.id+'" style="color:var(--danger)">🗑</button>')+'</td></tr>';
   }).join('')+'</tbody></table>':'<div class="tiny">Nenhuma locação registrada.</div>';
 }
 function formCliente(){
@@ -1805,8 +1813,16 @@ function histCliente(id){
       return '<div class="rowline"><span><b>'+esc(l.veiculoNome||'')+'</b> · '+esc(l.placa||'')+'<br><span class="tiny">'+fdt(l.inicio)+' → '+(l.fim?fdt(l.fim):'—')+' · KM '+kmf(l.kmEntrega||0)+(l.kmDevolucao!=null?' → '+kmf(l.kmDevolucao):'')+' · <b>'+((l.pagamentos||[]).length)+' sem. pagas</b></span></span>'
        +'<b><span class="badge '+(l.status==='ativo'?'bad':'mut')+'">'+(l.status==='ativo'?'ativa':esc(l.status))+'</span></b></div>'}).join('')
      :'<div class="tiny">Sem locações.</div>')
-   +'<div class="mact2"><button class="btn" id="hcF">Fechar</button></div>',
-  function(o){o.querySelector('#hcF').onclick=closeModal});
+   +'<div class="mact2"><button class="btn ghost" id="hcD" style="color:var(--danger)">🗑 Excluir cliente</button><button class="btn" id="hcF">Fechar</button></div>',
+  function(o){
+    o.querySelector('#hcF').onclick=closeModal;
+    o.querySelector('#hcD').onclick=function(){
+      var at=LOCS.filter(function(l){return l.clienteId===id&&l.status==='ativo'}).length;
+      if(at){toast('Encerre a locação ativa antes de excluir o cliente',true);return}
+      if(!confirm('Excluir o cliente '+c.nome+'? As locações antigas ficam no histórico. Não dá pra desfazer.'))return;
+      rem('clientes',id).then(function(){closeModal();refreshHome().then(function(){toast('Cliente excluído ✓')})});
+    };
+  });
 }
 /* ============ quilometragem ============ */
 function kmRows(mensal,ini,fim,placaF,cliF){
@@ -2137,7 +2153,11 @@ $('lBox').addEventListener('click',function(e){
   var p=e.target.closest('[data-pag]');
   if(p){pagLoc(p.getAttribute('data-pag'));return}
   var r=e.target.closest('[data-reloc]');
-  if(r){var rl=LOCS.filter(function(x){return x.id===r.getAttribute('data-reloc')})[0];if(rl)formLocacao(rl.veiculoId)}
+  if(r){var rl=LOCS.filter(function(x){return x.id===r.getAttribute('data-reloc')})[0];if(rl)formLocacao(rl.veiculoId);return}
+  var d=e.target.closest('[data-del]');
+  if(d){var dl=LOCS.filter(function(x){return x.id===d.getAttribute('data-del')})[0];if(!dl||dl.status==='ativo')return;
+    if(!confirm('Excluir esta locação do histórico? '+(dl.veiculoNome||'')+' · '+(dl.clienteNome||'')+' — não dá pra desfazer.'))return;
+    rem('locacoes',dl.id).then(function(){refreshHome().then(function(){toast('Locação excluída ✓')})})}
 });
 /* km */
 document.querySelectorAll('#kmChips button').forEach(function(b){
@@ -2237,6 +2257,6 @@ $('lgP').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin()});
   }
 })();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a657f18c1af1987f',t:'MTc5NjUyNTAxMQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a657f18c1af1987f',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-</body>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6581a34cefd4f6e',t:'MTc5NjUyNjY3Nw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6581a34cefd4f6e',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
