@@ -64,6 +64,7 @@ textarea{min-height:70px;resize:vertical}
 .tile .ic{font-size:20px}
 .tile.has{border-style:solid;border-color:var(--ok);padding:0}
 .tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;z-index:1}
 .tile .lb{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.82));color:#fff;font-size:10px;font-weight:700;padding:14px 5px 5px;z-index:2}
 .tile .x{position:absolute;top:4px;right:4px;background:rgba(0,0,0,.65);color:#fff;border:none;border-radius:99px;width:22px;height:22px;font-size:11px;cursor:pointer;z-index:3}
 .tile .req{position:absolute;top:5px;left:5px;background:var(--cy2);color:#fff;font-size:9px;font-weight:900;border-radius:99px;padding:1px 7px;z-index:3}
@@ -97,6 +98,7 @@ textarea{min-height:70px;resize:vertical}
 /* detalhe */
 .dtile{position:relative;border:1px solid var(--line2);border-radius:9px;overflow:hidden;background:var(--panel2)}
 .dtile img{width:100%;display:block;aspect-ratio:4/3;object-fit:cover}
+.dtile video{width:100%;display:block;aspect-ratio:4/3;object-fit:contain;background:#000}
 .dtile .lb{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.8));color:#fff;font-size:9.5px;font-weight:700;padding:12px 5px 4px}
 .dgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .cmp{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
@@ -332,14 +334,17 @@ footer b{color:var(--cy)}
   <div class="sub" id="vWho"></div>
 
   <div class="prog noprint">
-    <div class="t"><span>Progresso</span><span id="progT">0/19</span></div>
+    <div class="t"><span>Progresso</span><span id="progT">0/21</span></div>
     <div class="bar" id="progB"><i></i></div>
-    <div class="tiny" style="margin-top:6px" id="progD">11 fotos obrigatórias · 8 itens de checklist</div>
+    <div class="tiny" style="margin-top:6px" id="progD">11 fotos + 2 vídeos obrigatórios · 8 itens de checklist</div>
   </div>
 
   <div class="err" id="vErr"></div>
 
   <div id="fotinhos"></div>
+
+  <div class="gtitle">5 · Vídeo 360° <small>obrigatório em toda vistoria — ~30 s por fora (volta completa) e ~30 s por dentro, sempre pela câmera</small></div>
+  <div class="tiles" id="vidinhos"></div>
 
   <div class="card">
     <h3>📏 Leitura do hodômetro</h3>
@@ -641,6 +646,8 @@ var DRAFTID=null,HFILTER='',KMODE='s',MMODE='',FSFILTER='',LASTALERTS=[];
 
 /* ============ estado da vistoria ============ */
 var FOTOS={},DANOS=[],LASTID=null;
+var VIDS=[['v1','Vídeo 360° por fora'],['v2','Vídeo 360° por dentro']],VURL={};
+function vurl(k){if(VURL[k])URL.revokeObjectURL(VURL[k]);VURL[k]=URL.createObjectURL(FOTOS[k]);return VURL[k]}
 var GROUPS=[
  {t:'1 · Funilaria — os 4 lados',s:'tire de frente, traseira e laterais, com o carro parado',slots:[['f1','Frontal',1],['f2','Traseira',1],['f3','Lateral esquerda',1],['f4','Lateral direita',1]]},
  {t:'2 · Pneus',s:'cada pneu + estepe',slots:[['p1','Dianteiro esq.',1],['p2','Dianteiro dir.',1],['p3','Traseiro esq.',1],['p4','Traseiro dir.',1],['p5','Estepe',0]]},
@@ -678,6 +685,18 @@ function renderTiles(){
   });
   $('fotinhos').innerHTML=h;
 }
+function renderVids(){
+  var h='';
+  VIDS.forEach(function(v){
+    var k=v[0],lb=v[1],f=FOTOS[k];
+    h+='<label class="tile'+(f?' has':'')+'" data-k="'+k+'">'
+      +'<span class="req">obrig.</span>'
+      +(f?'<video src="'+vurl(k)+'" controls playsinline preload="metadata"></video><span class="lb" style="top:0;bottom:auto;background:linear-gradient(rgba(0,0,0,.85),transparent);padding:7px 5px 14px 60px;pointer-events:none">'+esc(lb)+'</span><button type="button" class="x" data-clrv="'+k+'">✕</button>'
+             :'<span class="ic">🎬</span><b>'+esc(lb)+'</b>')
+      +'<input type="file" accept="video/*" capture="environment" data-inv="'+k+'"></label>';
+  });
+  $('vidinhos').innerHTML=h;
+}
 function renderCk(){
   $('ckList').innerHTML=CK.map(function(t,i){
     return '<label class="cki"><input type="checkbox" data-ck="'+i+'"> '+esc(t)+'</label>'}).join('');
@@ -690,13 +709,14 @@ function renderDanos(){
 function updProg(){
   var done=0,req=reqCount();
   GROUPS.forEach(function(g){g.slots.forEach(function(s){if(s[2]&&FOTOS[s[0]])done++})});
+  var vd=0;VIDS.forEach(function(v){if(FOTOS[v[0]])vd++});
   var ck=0;document.querySelectorAll('[data-ck]').forEach(function(c){if(c.checked)ck++});
-  var total=req+CK.length;
-  $('progT').textContent=(done+ck)+'/'+total;
-  var pct=Math.round(((done+ck)/total)*100);
+  var total=req+VIDS.length+CK.length;
+  $('progT').textContent=(done+vd+ck)+'/'+total;
+  var pct=Math.round(((done+vd+ck)/total)*100);
   $('progB').firstElementChild.style.width=pct+'%';
   $('progB').classList.toggle('full',pct===100);
-  $('progD').textContent='Fotos obrigatórias: '+done+'/'+req+' · checklist: '+ck+'/'+CK.length;
+  $('progD').textContent='Fotos: '+done+'/'+req+' · Vídeos: '+vd+'/'+VIDS.length+' · checklist: '+ck+'/'+CK.length;
 }
 
 /* ============ home ============ */
@@ -724,22 +744,6 @@ async function refreshHome(){
   renderManut();
   renderRel();
   updBell();
-}
-function addCliModal(){
-  modal('<h3>＋ Novo cliente</h3>'
-   +'<label class="f">Nome completo *</label><input id="mCN" placeholder="Nome do cliente">'
-   +'<label class="f">WhatsApp</label><input id="mCT" type="tel" placeholder="(12) 9…">'
-   +'<div class="mact2"><button class="btn ghost" id="mCC">Cancelar</button><button class="btn" id="mCS">Salvar</button></div>',
-  function(o){
-    o.querySelector('#mCC').onclick=closeModal;
-    o.querySelector('#mCS').onclick=async function(){
-      var n=o.querySelector('#mCN').value.trim();
-      if(!n)return toast('Informe o nome',true);
-      var c={id:'c'+Date.now(),nome:n,tel:o.querySelector('#mCT').value.trim()};
-      await put('clientes',c);closeModal();await refreshHome();$('fCli').value=c.id;
-      toast('Cliente cadastrado ✅');
-    };
-  });
 }
 function addVeiModal(){
   modal('<h3>＋ Novo veículo</h3>'
@@ -784,7 +788,7 @@ function iniciar(){
   var lk=lastKmOf(vei.placa);
   $('kmH').innerHTML=lk?('Última leitura registrada: <b>'+kmf(lk.km)+'</b> em '+dshort(lk.ts)+' — não pode ser menor.'):'Primeira leitura deste veículo — registre o KM atual do painel.';
   $('vKm').value='';$('vObs').value='';$('vConf').value=cli.nome;$('vConfOk').checked=false;
-  renderTiles();renderCk();renderDanos();updProg();
+  renderTiles();renderVids();renderCk();renderDanos();updProg();
   go('sVist');
 }
 function novoProto(){
@@ -798,6 +802,7 @@ async function salvar(){
   GROUPS.forEach(function(g){g.slots.forEach(function(s){
     if(s[2]&&!FOTOS[s[0]])errs.push('Foto obrigatória: '+s[1]);
   })});
+  VIDS.forEach(function(v){if(!FOTOS[v[0]])errs.push('Vídeo obrigatório: '+v[1])});
   var km=parseInt($('vKm').value,10);
   var lk=vei?lastKmOf(vei.placa):null;
   if(isNaN(km))errs.push('Informe a leitura do hodômetro');
@@ -830,7 +835,7 @@ async function salvarExec(cli,vei,km,justif){
   await refreshHome();
   $('okId').textContent=rec.id;
   $('okResumo').innerHTML='<b>'+esc(rec.tipo)+'</b> · '+esc(rec.veiculo)+' ('+esc(rec.placa)+')<br>'
-    +esc(rec.cliente)+' · <b>'+kmf(rec.km)+'</b> · '+Object.keys(rec.fotos).length+' fotos · checklist '+ckN+'/'+CK.length+' ✓'
+    +esc(rec.cliente)+' · <b>'+kmf(rec.km)+'</b> · '+Object.keys(rec.fotos).length+' mídias · checklist '+ckN+'/'+CK.length+' ✓'
     +(justif?'<br>⚠️ Com justificativa: '+esc(justif):'')
     +(rec.oleoProx?'<br>Próxima troca de óleo: <b>'+kmf(rec.oleoProx)+'</b>':'')
     +(rec.danos.length?'<br>⚠️ '+rec.danos.length+' dano(s) registrado(s)':'<br>Sem danos novos');
@@ -873,7 +878,7 @@ function carregarRasc(r){
   $('vObs').value=r.obs||'';
   $('vConf').value=(r.confirma&&r.confirma!=='—')?r.confirma:'';
   $('vConfOk').checked=false;
-  renderTiles();renderCk();
+  renderTiles();renderVids();renderCk();
   document.querySelectorAll('[data-ck]').forEach(function(c){
     c.checked=!!((r.checklist||{})[c.getAttribute('data-ck')])});
   renderDanos();updProg();
@@ -888,7 +893,7 @@ function share(r){
    +'Cliente: '+r.cliente+'\n'
    +'Veículo: '+r.veiculo+' ('+r.placa+')\n'
    +'KM: '+kmf(r.km)+'\n'
-   +'Fotos: '+Object.keys(r.fotos).length+' · Checklist: 8/8 ✓\n'
+   +'Mídias: '+Object.keys(r.fotos).length+' (fotos+vídeos) · Checklist: 8/8 ✓\n'
    +'Danos: '+(r.danos.length?r.danos.map(function(d){return d.local}).join(', '):'nenhum')+'\n'
    +(r.oleoProx?'Próxima troca de óleo: '+kmf(r.oleoProx)+'\n':'')
    +'Confirmação: '+r.confirma+' ✅';
@@ -941,14 +946,17 @@ function detHtml(r){
   h+='<div class="card"><h3>✅ Checklist completo</h3>'+CK.map(function(t,i){
     var ok=r.checklist&&r.checklist[String(i)];
     return '<div class="row"><span>'+(ok?'✅':'❌')+' '+esc(t)+'</span><b>'+(ok?'OK':'pendente')+'</b></div>'}).join('')+'</div>';
-  /* fotos */
+  /* fotos + vídeos */
   var keys=[];GROUPS.forEach(function(g){g.slots.forEach(function(s){if(r.fotos[s[0]])keys.push([s[0],s[1]])})});
-  h+='<div class="card"><h3>📷 Fotos ('+keys.length+')</h3><div class="dgrid">'+keys.map(function(k){
-    return '<div class="dtile"><img src="'+r.fotos[k[0]]+'" alt=""><span class="lb">'+esc(k[1])+'</span></div>'}).join('')+'</div></div>';
+  VIDS.forEach(function(v){if(r.fotos&&r.fotos[v[0]])keys.push([v[0],v[1]])});
+  h+='<div class="card"><h3>📷 Fotos e vídeos ('+keys.length+')</h3><div class="dgrid">'+keys.map(function(k){
+    var m=r.fotos[k[0]];
+    var media=(typeof m==='string')?'<img src="'+m+'" alt="">':'<video src="'+URL.createObjectURL(m)+'" controls preload="metadata"></video>';
+    return '<div class="dtile">'+media+'<span class="lb">'+esc(k[1])+'</span></div>'}).join('')+'</div></div>';
   /* comparação */
   var prev=prevOf(r);
   if(prev){
-    var pairs=[];keys.forEach(function(k){if(prev.fotos[k[0]])pairs.push(k)});
+    var pairs=[];keys.forEach(function(k){if(prev.fotos[k[0]]&&typeof prev.fotos[k[0]]==='string'&&typeof r.fotos[k[0]]==='string')pairs.push(k)});
     if(pairs.length){
       h+='<div class="card"><h3>🔁 Comparação — vistoria anterior ('+dshort(prev.ts)+') × esta</h3>';
       pairs.forEach(function(k){
@@ -978,6 +986,11 @@ document.addEventListener('click',function(e){
     delete FOTOS[x.getAttribute('data-clr')];
     var k=x.getAttribute('data-clr');renderTiles();updProg();
     toast('Foto removida');return}
+  var xv=e.target.closest('[data-clrv]');
+  if(xv){e.preventDefault();e.stopPropagation();
+    var kv=xv.getAttribute('data-clrv');delete FOTOS[kv];
+    if(VURL[kv]){URL.revokeObjectURL(VURL[kv]);delete VURL[kv]}
+    renderVids();updProg();toast('Vídeo removido');return}
   var rm=e.target.closest('[data-rmd]');
   if(rm){DANOS.splice(+rm.getAttribute('data-rmd'),1);renderDanos();return}
   var hi=e.target.closest('.hitem');
@@ -996,6 +1009,15 @@ $('fotinhos').addEventListener('change',function(e){
   var k=inp.getAttribute('data-in');
   comp(f,function(d){FOTOS[k]=d;renderTiles();updProg();toast('Foto salva ✓')});
 });
+$('vidinhos').addEventListener('change',function(e){
+  var inp=e.target.closest('[data-inv]');
+  if(!inp)return;
+  var f=inp.files&&inp.files[0];
+  if(!f)return;
+  var k=inp.getAttribute('data-inv');
+  if(f.size>150*1024*1024){toast('Vídeo grande demais (+150 MB) — grave cerca de 30 segundos',true);inp.value='';return}
+  FOTOS[k]=f;renderVids();updProg();toast('Vídeo salvo ✓');
+});
 $('fotinhos').addEventListener('click',function(e){
   /* clique em tile preenchido (fora do ✕) reabre a câmera */
 });
@@ -1009,7 +1031,7 @@ $('fOilK').addEventListener('input',function(){
   var k=parseInt($('fOilK').value||'0',10);
   $('oilH').innerHTML=k>0?('Próxima troca calculada: <b>'+kmf(k+10000)+'</b> (última + 10.000 km)'):'Informe a KM da última troca — a próxima é <b>+10.000 km</b> e você é avisado no login do sistema.';
 });
-$('btnNovoCli').onclick=addCliModal;
+$('btnNovoCli').onclick=formCliente;
 $('btnNovoVei').onclick=addVeiModal;
 $('btnIniciar').onclick=iniciar;
 $('btnHist').onclick=function(){renderHist();go('sHist')};
@@ -1507,7 +1529,7 @@ function fichaVeiculo(id){
    +'<div class="rowline"><span>Óleo</span><b>'+oilBadge(v)+'</b></div>'
    +'<div class="rowline"><span>Última troca</span><b>'+(v.oleoUlt?kmf(v.oleoUlt)+(v.oleoData?' em '+fdt(v.oleoData):''):'—')+'</b></div>'
    +'<div class="rowline"><span>Próxima troca</span><b>'+(v.oleoProx?kmf(v.oleoProx)+(v.oleoProxData?' ('+fdt(v.oleoProxData)+')':''):'—')+'</b></div>'
-   +(loc?'<div class="alert danger"><span class="ai">👤</span><div><b>Locação ativa:</b> '+esc(loc.clienteNome)+' · desde '+fdt(loc.inicio)+' · '+brl(loc.valorSem)+'/sem · KM entrega: '+kmf(loc.kmEntrega)+'</div></div>':'')
+   +(loc?'<div class="alert danger"><span class="ai">👤</span><div><b>Locação ativa:</b> '+esc(loc.clienteNome)+' · desde '+fdt(loc.inicio)+' · '+brl(loc.valorSem)+'/sem · KM entrega: '+kmf(loc.kmEntrega)+' · <b>'+((loc.pagamentos||[]).length)+' sem. pagas</b></div></div>':'')
    +(v.obs?'<div class="tiny" style="margin-top:6px">📝 '+esc(v.obs)+'</div>':'')
    +(abertas.length?'<div class="alert warn" style="margin-top:8px"><span class="ai">🔧</span><div>'+abertas.length+' OS em aberto: '+esc(abertas.map(function(m){return m.tipo}).join(', '))+'</div></div>':'')
    +'<div style="margin-top:10px"><label class="f">Últimas vistorias ('+vists.length+')</label>'
@@ -1543,45 +1565,97 @@ function renderCli(){
      +'<div class="rowline"><span>'+esc(c.cpf||'sem CPF')+' · '+esc(c.tel||c.whatsapp||'sem telefone')+'</span>'
      +'<b><button class="btn ghost small" data-hc="'+c.id+'">📂 Histórico</button></b></div></div>';
   }).join(''):'<div class="tiny">Nenhum cliente cadastrado. Toque em <b style="color:var(--txt)">＋ Novo cliente</b>.</div>';
-  $('lBox').innerHTML=LOCS.length?'<table><thead><tr><th>Veículo</th><th>Cliente</th><th>Início</th><th>Fim</th><th>KM</th><th>Valor/sem</th><th>Status</th><th></th></tr></thead><tbody>'
+  $('lBox').innerHTML=LOCS.length?'<table><thead><tr><th>Veículo</th><th>Cliente</th><th>Início</th><th>Fim</th><th>KM</th><th>Valor/sem</th><th>Semanas</th><th>Status</th><th></th></tr></thead><tbody>'
    +LOCS.slice().sort(function(a,b){return b.id.localeCompare(a.id)}).map(function(l){
      var b={ativo:['bad','ativa'],encerrado:['mut','encerrada'],suspenso:['warn','suspensa']}[l.status]||['mut',l.status];
      return '<tr><td><b>'+esc(l.veiculoNome||'')+'</b><br><span style="color:var(--mut2);font-size:11px">'+esc(l.placa||'')+'</span></td>'
       +'<td>'+esc(l.clienteNome||'—')+'</td><td>'+fdt(l.inicio)+'</td><td>'+(l.fim?fdt(l.fim):'—')+'</td>'
-      +'<td>'+kmf(l.kmEntrega||0)+'</td><td>'+brl(l.valorSem||0)+'</td><td><span class="badge '+b[0]+'">'+b[1]+'</span></td>'
-      +'<td>'+(l.status==='ativo'?'<button class="btn ghost small" data-fim="'+l.id+'">Encerrar</button>':'')+'</td></tr>';
+      +'<td>'+kmf(l.kmEntrega||0)+(l.kmDevolucao!=null?' → '+kmf(l.kmDevolucao):'')+'</td><td>'+brl(l.valorSem||0)+'</td>'
+      +'<td><button class="btn ghost small" data-pag="'+l.id+'">💰 '+(l.pagamentos||[]).length+' pagas'+(pendDe(l)?' ⚠️':'')+'</button></td>'
+      +'<td><span class="badge '+b[0]+'">'+b[1]+'</span></td>'
+      +'<td>'+(l.status==='ativo'?'<button class="btn ghost small" data-fim="'+l.id+'">Encerrar</button>':'<button class="btn ghost small" data-reloc="'+l.id+'">Locar de novo</button>')+'</td></tr>';
   }).join('')+'</tbody></table>':'<div class="tiny">Nenhuma locação registrada.</div>';
 }
 function formCliente(){
+  var disp=VEIS.filter(function(v){return statusOf(v)==='disponivel'});
   modal('<h3>＋ Novo cliente</h3>'
    +'<label class="f">Nome completo *</label><input id="fcN" placeholder="Nome do cliente">'
    +'<div style="display:flex;gap:8px"><div style="flex:1"><label class="f">CPF/CNPJ</label><input id="fcD"></div>'
    +'<div style="flex:1"><label class="f">Telefone</label><input id="fcF" type="tel" placeholder="(12) 9…"></div></div>'
    +'<div style="display:flex;gap:8px"><div style="flex:1"><label class="f">WhatsApp</label><input id="fcW" type="tel" placeholder="(12) 9…"></div>'
    +'<div style="flex:1"><label class="f">Observações</label><input id="fcO"></div></div>'
+   +'<div class="alert info" style="margin:8px 0"><span class="ai">🚗</span><div><b>Locação junto?</b> Escolha o veículo abaixo que a locação nasce com a <b>data que ele pegou o carro</b> e as <b>semanas já pagas</b>. Sem veículo, é só o cadastro.</div></div>'
+   +'<label class="f">Veículo para locar (opcional)</label><select id="fcV"><option value="">— cadastrar só o cliente —</option>'
+   +disp.map(function(v){return '<option value="'+v.id+'" data-km="'+(v.kmAtual||0)+'" data-uk="'+(v.oleoUlt!=null?v.oleoUlt:'')+'" data-ud="'+esc(v.oleoData||'')+'">'+esc(veiLabel(v))+' · '+esc(v.placa)+' · '+kmf(v.kmAtual||0)+'</option>'}).join('')+'</select>'
+   +'<div id="fcLoc" style="display:none">'
+   +'<div style="display:flex;gap:8px"><div style="flex:1"><label class="f">Data que pegou o carro *</label><input type="date" id="fcDt" value="'+todayISO()+'"></div>'
+   +'<div style="flex:1"><label class="f">KM na entrega *</label><input type="number" id="fcK" value="0"></div></div>'
+   +'<div style="display:flex;gap:8px"><div style="flex:1"><label class="f">Valor semanal (R$)</label><input type="number" id="fcP" value="900"></div>'
+   +'<div style="flex:1"><label class="f">Semanas pagas na entrega *</label><input type="number" id="fcPg" value="1" min="0"></div></div>'
+   +'<div style="display:flex;gap:8px"><div style="flex:1"><label class="f">Última troca de óleo — KM</label><input type="number" id="fcOK"></div>'
+   +'<div style="flex:1.1"><label class="f">Data da última troca</label><input type="date" id="fcOD"></div></div>'
+   +'<div class="tiny" id="fcHin" style="margin-top:6px"></div></div>'
    +'<div class="err" id="fcErr"></div>'
    +'<div class="mact2"><button class="btn ghost" id="fcC">Cancelar</button><button class="btn" id="fcS">Salvar</button></div>',
   function(o){
+    var upOil=function(){
+      var sel=o.querySelector('#fcV').selectedOptions[0];
+      o.querySelector('#fcLoc').style.display=(sel&&sel.value)?'block':'none';
+      if(sel&&sel.value){
+        if(sel.dataset.uk&&sel.dataset.uk!=='')o.querySelector('#fcOK').value=sel.dataset.uk;
+        if(sel.dataset.ud)o.querySelector('#fcOD').value=sel.dataset.ud;
+        o.querySelector('#fcK').value=sel.dataset.km||0;
+      }
+      var k=parseInt(o.querySelector('#fcOK').value||'0',10);
+      o.querySelector('#fcHin').innerHTML=k>0?'Próxima troca calculada: <b>'+kmf(k+10000)+'</b> (última + 10.000 km).':'Sem óleo ainda — informe a última troca pra ativar o aviso automático.';
+    };
+    o.querySelector('#fcV').onchange=upOil;
+    o.querySelector('#fcOK').addEventListener('input',upOil);
+    upOil();
     o.querySelector('#fcC').onclick=closeModal;
     o.querySelector('#fcS').onclick=async function(){
       var n=o.querySelector('#fcN').value.trim();
-      if(!n){o.querySelector('#fcErr').textContent='Informe o nome.';o.querySelector('#fcErr').style.display='block';return}
+      var e=o.querySelector('#fcErr');
+      if(!n){e.textContent='Informe o nome.';e.style.display='block';return}
+      var vid=o.querySelector('#fcV').value;
+      var ini=o.querySelector('#fcDt').value,kmRaw=o.querySelector('#fcK').value;
+      if(vid&&(!ini||kmRaw==='')){e.textContent='Preencha a data que pegou o carro e o KM da entrega.';e.style.display='block';return}
+      var v=vid?veiById(vid):null;
+      if(vid&&!v){e.textContent='Veículo não encontrado.';e.style.display='block';return}
+      if(vid&&locAtivaOf(vid)){e.textContent='Este veículo já possui locação ativa — encerre antes de locar de novo.';e.style.display='block';return}
       var c={id:'c'+Date.now()+'-'+Math.floor(Math.random()*999),nome:n,
         cpf:o.querySelector('#fcD').value.trim(),tel:o.querySelector('#fcF').value.trim(),
         whatsapp:o.querySelector('#fcW').value.trim(),obs:o.querySelector('#fcO').value.trim(),criado:todayISO()};
-      await put('clientes',c);closeModal();await refreshHome();
-      toast('Cliente cadastrado ✅');
+      await put('clientes',c);
+      var locCriada=false;
+      if(vid){
+        var km=parseInt(kmRaw,10)||0;
+        var npg=Math.max(0,parseInt(o.querySelector('#fcPg').value||'0',10)||0);
+        var pgs=[];for(var i=1;i<=npg;i++)pgs.push({sem:i,data:ini});
+        var loc={id:'l'+Date.now()+'-'+Math.floor(Math.random()*999),clienteId:c.id,clienteNome:c.nome,
+          veiculoId:vid,placa:v.placa,veiculoNome:veiLabel(v),inicio:ini,fim:null,
+          kmEntrega:km,valorSem:parseInt(o.querySelector('#fcP').value||'0',10)||0,
+          status:'ativo',criado:Date.now(),pagamentos:pgs};
+        await put('locacoes',loc);
+        var uk=parseInt(o.querySelector('#fcOK').value||'0',10);
+        if(uk){v.oleoUlt=uk;v.oleoData=o.querySelector('#fcOD').value||v.oleoData||null;v.oleoProx=uk+10000;await put('veiculos',v)}
+        locCriada=true;
+      }
+      closeModal();await refreshHome();
+      if($('fCli'))$('fCli').value=c.id;
+      if(locCriada&&$('fVei'))$('fVei').value=vid;
+      toast(locCriada?'Cliente + locação criados ✅':'Cliente cadastrado ✅');
     };
   });
 }
-function formLocacao(){
+function formLocacao(preVid){
   var disp=VEIS.filter(function(v){return statusOf(v)==='disponivel'});
   if(!CLIS.length)return toast('Cadastre um cliente primeiro',true);
   if(!disp.length)return toast('Nenhum veículo disponível (alugado ou em manutenção)',true);
   modal('<h3>👤+🚗 Nova locação</h3>'
    +'<label class="f">Cliente *</label><select id="flC">'+CLIS.map(function(c){return '<option value="'+c.id+'">'+esc(c.nome)+'</option>'}).join('')+'</select>'
    +'<label class="f">Veículo disponível *</label><select id="flV">'+disp.map(function(v){
-      return '<option value="'+v.id+'" data-km="'+(v.kmAtual||0)+'" data-uk="'+(v.oleoUlt!=null?v.oleoUlt:'')+'" data-ud="'+esc(v.oleoData||'')+'">'+esc(veiLabel(v))+' · '+esc(v.placa)+' · '+kmf(v.kmAtual||0)+'</option>'}).join('')+'</select>'
+      return '<option'+(preVid&&v.id===preVid?' selected':'')+' value="'+v.id+'" data-km="'+(v.kmAtual||0)+'" data-uk="'+(v.oleoUlt!=null?v.oleoUlt:'')+'" data-ud="'+esc(v.oleoData||'')+'">'+esc(veiLabel(v))+' · '+esc(v.placa)+' · '+kmf(v.kmAtual||0)+'</option>'}).join('')+'</select>'
    +'<div style="display:flex;gap:8px"><div style="flex:1"><label class="f">Início</label><input type="date" id="flI" value="'+todayISO()+'"></div>'
    +'<div style="flex:1"><label class="f">KM na entrega *</label><input type="number" id="flK" value="0"></div></div>'
    +'<div class="alert info" style="margin:8px 0"><span class="ai">🛢</span><div><b>Controle de óleo:</b> a próxima troca é agendada em <b>+10.000 km</b> e avisa você no login.</div></div>'
@@ -1606,6 +1680,7 @@ function formLocacao(){
     o.querySelector('#flV').onchange=upOil;
     o.querySelector('#flOilK').addEventListener('input',upOil);
     upOil();
+    if(preVid){var prev=LOCS.filter(function(x){return x.veiculoId===preVid}).sort(function(a,b){return String(b.inicio).localeCompare(String(a.inicio))})[0];if(prev&&prev.valorSem)o.querySelector('#flP').value=prev.valorSem}
     o.querySelector('#flC2').onclick=closeModal;
     o.querySelector('#flS').onclick=async function(){
       var vid=o.querySelector('#flV').value,cid=o.querySelector('#flC').value;
@@ -1633,10 +1708,92 @@ function formLocacao(){
   });
 }
 function encerrarLoc(id){
+  var l=LOCS.filter(function(x){return x.id===id})[0];if(!l||l.status!=='ativo')return;
+  var v=veiById(l.veiculoId);
+  modal('<h3>🔚 Devolução do veículo</h3>'
+   +'<div class="tiny" style="margin-bottom:8px"><b>'+esc(l.veiculoNome||'')+'</b> · '+esc(l.placa||'')+'<br>Cliente: '+esc(l.clienteNome||'—')+' · desde '+fdt(l.inicio)+' · '+brl(l.valorSem||0)+'/sem</div>'
+   +'<div style="display:flex;gap:8px"><div style="flex:1"><label class="f">Data da devolução *</label><input type="date" id="edD" value="'+todayISO()+'"></div>'
+   +'<div style="flex:1"><label class="f">KM na devolução *</label><input type="number" id="edK" value="'+(v?(v.kmAtual||0):0)+'"></div></div>'
+   +'<div class="tiny" style="margin-top:6px">A KM fica salva na locação <b>e atualiza a frota</b> — na próxima locação do carro ela já vem preenchida, é só trocar o cliente.</div>'
+   +'<div class="err" id="edErr"></div>'
+   +'<div class="mact2"><button class="btn ghost" id="edC">Cancelar</button><button class="btn" id="edS">Confirmar devolução</button></div>',
+  function(o){
+    o.querySelector('#edC').onclick=closeModal;
+    o.querySelector('#edS').onclick=async function(){
+      var d=o.querySelector('#edD').value,kmR=o.querySelector('#edK').value;
+      var e=o.querySelector('#edErr');
+      if(!d||kmR===''){e.textContent='Informe a data e a KM da devolução.';e.style.display='block';return}
+      var km=parseInt(kmR,10);
+      if(isNaN(km)||km<0){e.textContent='KM inválida.';e.style.display='block';return}
+      if(l.kmEntrega!=null&&km<l.kmEntrega&&!confirm('KM de devolução ('+kmf(km)+') menor que a KM de entrega ('+kmf(l.kmEntrega)+'). Registrar mesmo assim?'))return;
+      l.status='encerrado';l.fim=d;l.kmDevolucao=km;
+      await put('locacoes',l);
+      if(v){if(km>(v.kmAtual||0))v.kmAtual=km;await put('veiculos',v)}
+      await refreshHome();
+      closeModal();
+      modal('<h3>✅ Devolução registrada</h3>'
+        +'<div class="tiny" style="margin-bottom:8px"><b>'+esc(l.veiculoNome||'')+'</b> · '+esc(l.placa||'')+' salvo no histórico com KM <b>'+kmf(km)+'</b> em '+fdt(d)+'. O carro está <b>disponível</b>.</div>'
+        +'<div class="tiny" style="margin-bottom:10px">Quer já <b>locar para outro cliente</b>? O veículo e os dados vêm preenchidos — só troca o cliente.</div>'
+        +'<div class="mact2"><button class="btn ghost" id="dvN">Agora não</button><button class="btn" id="dvL">🚗 Locar para outro cliente</button></div>',
+      function(o2){
+        o2.querySelector('#dvN').onclick=closeModal;
+        o2.querySelector('#dvL').onclick=function(){closeModal();formLocacao(l.veiculoId)};
+      });
+    };
+  });
+}
+function semISO(ini,off){var d=new Date(ini+'T00:00:00');d.setDate(d.getDate()+off);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function semDe(l,ref){
+  var ini=new Date(l.inicio+'T00:00:00');if(isNaN(ini))return 1;
+  var d=ref?new Date(ref+'T00:00:00'):new Date();d.setHours(0,0,0,0);
+  var e=Math.floor((d-ini)/86400000);if(e<0)return 1;
+  return (e%7===0)?Math.max(Math.floor(e/7),1):Math.floor(e/7)+1;
+}
+function totalSemanas(l){
+  if(l.status==='ativo')return semDe(l);
+  var ini=new Date(l.inicio+'T00:00:00');var fim=new Date((l.fim||l.inicio)+'T00:00:00');
+  if(isNaN(ini))return 1;
+  var e=Math.floor((fim-ini)/86400000);if(e<0)e=0;
+  return (e%7===0)?Math.max(Math.floor(e/7),1):Math.floor(e/7)+1;
+}
+function pendDe(l){
+  var pgs=l.pagamentos||[];
+  var maior=0;pgs.forEach(function(p){if(p.sem>maior)maior=p.sem});
+  var tot=Math.max(totalSemanas(l),maior);
+  return Math.max(0,tot-pgs.length);
+}
+function pagLoc(id){
   var l=LOCS.filter(function(x){return x.id===id})[0];if(!l)return;
-  if(!confirm('Encerrar esta locação? O veículo voltará para disponível e o histórico será preservado.'))return;
-  l.status='encerrado';l.fim=todayISO();
-  put('locacoes',l).then(function(){refreshHome().then(function(){toast('Locação encerrada ✅')})});
+  var pgs=l.pagamentos||[];
+  var maior=0;pgs.forEach(function(p){if(p.sem>maior)maior=p.sem});
+  var tot=Math.max(totalSemanas(l),maior);
+  var rows='';
+  for(var k=1;k<=tot;k++){
+    var p=pgs.filter(function(x){return x.sem===k})[0];
+    var ds=fdt(semISO(l.inicio,(k-1)*7)),de=fdt(semISO(l.inicio,k*7-1));
+    if(p)rows+='<div class="rowline"><span><b>Semana '+k+'</b> <span class="tiny">'+ds+' → '+de+'</span></span><b><span class="badge ok">paga em '+fdt(p.data)+'</span></b></div>';
+    else rows+='<div class="rowline"><span><b>Semana '+k+'</b> <span class="tiny">'+ds+' → '+de+'</span></span><span style="display:flex;gap:6px;align-items:center"><input type="date" id="pgD'+k+'" value="'+todayISO()+'" style="max-width:138px"><button class="btn ghost small" data-pay="'+k+'">Registrar</button></span></div>';
+  }
+  modal('<h3>💰 Semanas — '+esc(l.clienteNome||'')+'</h3>'
+   +'<div class="tiny" style="margin-bottom:6px"><b>'+esc(l.veiculoNome||'')+'</b> · '+esc(l.placa||'')+' · início '+fdt(l.inicio)+' · '+brl(l.valorSem||0)+'/sem<br><b>'+pgs.length+' semana(s) paga(s)</b> · '+(l.status==='ativo'?'locação ativa':'encerrada em '+(l.fim?fdt(l.fim):'—'))+'</div>'
+   +rows
+   +'<div class="mact2"><button class="btn" id="pgF">Fechar</button></div>',
+  function(o){
+    o.querySelector('#pgF').onclick=closeModal;
+    o.querySelectorAll('[data-pay]').forEach(function(bn){
+      bn.onclick=async function(){
+        var k=parseInt(bn.getAttribute('data-pay'),10);
+        var d=o.querySelector('#pgD'+k).value||todayISO();
+        l.pagamentos=(l.pagamentos||[]).filter(function(x){return x.sem!==k});
+        l.pagamentos.push({sem:k,data:d});l.pagamentos.sort(function(a,b2){return a.sem-b2.sem});
+        await put('locacoes',l);
+        await refreshHome();
+        closeModal();pagLoc(id);
+        toast('Semana '+k+' registrada como paga ✅');
+      };
+    });
+  });
 }
 function histCliente(id){
   var c=cliById(id);if(!c)return;
@@ -1645,7 +1802,7 @@ function histCliente(id){
    +'<div class="tiny" style="margin-bottom:8px">'+esc(c.cpf||'')+(c.tel?' · '+esc(c.tel):'')+(c.whatsapp?' · 📱 '+esc(c.whatsapp):'')+(c.obs?'<br>📝 '+esc(c.obs):'')+'</div>'
    +'<label class="f">Períodos de locação</label>'
    +(locs.length?locs.map(function(l){
-      return '<div class="rowline"><span><b>'+esc(l.veiculoNome||'')+'</b> · '+esc(l.placa||'')+'<br><span class="tiny">'+fdt(l.inicio)+' → '+(l.fim?fdt(l.fim):'—')+' · KM entrega '+kmf(l.kmEntrega||0)+'</span></span>'
+      return '<div class="rowline"><span><b>'+esc(l.veiculoNome||'')+'</b> · '+esc(l.placa||'')+'<br><span class="tiny">'+fdt(l.inicio)+' → '+(l.fim?fdt(l.fim):'—')+' · KM '+kmf(l.kmEntrega||0)+(l.kmDevolucao!=null?' → '+kmf(l.kmDevolucao):'')+' · <b>'+((l.pagamentos||[]).length)+' sem. pagas</b></span></span>'
        +'<b><span class="badge '+(l.status==='ativo'?'bad':'mut')+'">'+(l.status==='ativo'?'ativa':esc(l.status))+'</span></b></div>'}).join('')
      :'<div class="tiny">Sem locações.</div>')
    +'<div class="mact2"><button class="btn" id="hcF">Fechar</button></div>',
@@ -1969,14 +2126,18 @@ $('vGrid').addEventListener('click',function(e){
 });
 /* clientes */
 $('addC').onclick=formCliente;
-$('addL').onclick=formLocacao;
+$('addL').onclick=function(){formLocacao()};
 $('cBox').addEventListener('click',function(e){
   var b=e.target.closest('[data-hc]');
   if(b)histCliente(b.getAttribute('data-hc'));
 });
 $('lBox').addEventListener('click',function(e){
   var b=e.target.closest('[data-fim]');
-  if(b)encerrarLoc(b.getAttribute('data-fim'));
+  if(b){encerrarLoc(b.getAttribute('data-fim'));return}
+  var p=e.target.closest('[data-pag]');
+  if(p){pagLoc(p.getAttribute('data-pag'));return}
+  var r=e.target.closest('[data-reloc]');
+  if(r){var rl=LOCS.filter(function(x){return x.id===r.getAttribute('data-reloc')})[0];if(rl)formLocacao(rl.veiculoId)}
 });
 /* km */
 document.querySelectorAll('#kmChips button').forEach(function(b){
@@ -2067,7 +2228,7 @@ $('lgP').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin()});
   $('gMes').value=curMonth();
   FM=curMonth();
   await refreshHome();
-  renderTiles();renderCk();renderDanos();
+  renderTiles();renderVids();renderCk();renderDanos();
   var logged=false;
   try{logged=sessionStorage.getItem('auge_vp_sess')==='1'}catch(x){}
   if(logged){
@@ -2076,6 +2237,6 @@ $('lgP').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin()});
   }
 })();
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a657b1a2bd4c99d9',t:'MTc5NjUyMjM5NA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a657b1a2bd4c99d9',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a657f18c1af1987f',t:'MTc5NjUyNTAxMQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a657f18c1af1987f',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+</body>
 </html>
