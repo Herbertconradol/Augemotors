@@ -1599,7 +1599,9 @@ function formCliente(){
    +'<div style="display:flex;gap:8px"><div style="flex:1"><label class="f">Data que pegou o carro *</label><input type="date" id="fcDt" value="'+todayISO()+'"></div>'
    +'<div style="flex:1"><label class="f">KM na entrega *</label><input type="number" id="fcK" value="0"></div></div>'
    +'<div style="display:flex;gap:8px"><div style="flex:1"><label class="f">Valor semanal (R$)</label><input type="number" id="fcP" value="900"></div>'
-   +'<div style="flex:1"><label class="f">Semanas pagas na entrega *</label><input type="number" id="fcPg" value="1" min="0"></div></div>'
+   +'<div style="flex:1"><label class="f">Caução (R$)</label><input type="number" id="fcCa" value="1000"></div></div>'
+   +'<div style="display:flex;gap:8px"><div style="flex:1"><label class="f">Semanas pagas na entrega *</label><input type="number" id="fcPg" value="1" min="0"></div>'
+   +'<div class="tiny" style="flex:1.2;align-self:center">caução cobrada na assinatura (padrão R$ 1.000) — é só trocar o valor</div></div>'
    +'<div style="display:flex;gap:8px"><div style="flex:1"><label class="f">Última troca de óleo — KM</label><input type="number" id="fcOK"></div>'
    +'<div style="flex:1.1"><label class="f">Data da última troca</label><input type="date" id="fcOD"></div></div>'
    +'<div class="tiny" id="fcHin" style="margin-top:6px"></div></div>'
@@ -1643,6 +1645,7 @@ function formCliente(){
         var loc={id:'l'+Date.now()+'-'+Math.floor(Math.random()*999),clienteId:c.id,clienteNome:c.nome,
           veiculoId:vid,placa:v.placa,veiculoNome:veiLabel(v),inicio:ini,fim:null,
           kmEntrega:km,valorSem:parseInt(o.querySelector('#fcP').value||'0',10)||0,
+          caucao:parseInt(o.querySelector('#fcCa').value||'0',10)||0,
           status:'ativo',criado:Date.now(),pagamentos:pgs};
         await put('locacoes',loc);
         var uk=parseInt(o.querySelector('#fcOK').value||'0',10);
@@ -1670,7 +1673,8 @@ function formLocacao(preVid){
    +'<div style="display:flex;gap:8px"><div style="flex:1"><label class="f">Última troca de óleo — KM</label><input type="number" id="flOilK" placeholder="ex.: 45.000"></div>'
    +'<div style="flex:1.1"><label class="f">Data da última troca</label><input type="date" id="flOilD"></div></div>'
    +'<div class="tiny" id="flHint" style="margin-top:6px"></div>'
-   +'<label class="f">Valor semanal (R$)</label><input type="number" id="flP" value="900">'
+   +'<div style="display:flex;gap:8px"><div style="flex:1"><label class="f">Valor semanal (R$)</label><input type="number" id="flP" value="900"></div>'
+   +'<div style="flex:1"><label class="f">Caução (R$)</label><input type="number" id="flCa" value="1000"></div></div>'
    +'<div class="alert info" style="margin-top:8px"><span class="ai">ℹ️</span><div>Regras padrão: caução R$ 1.000 na assinatura · multa R$ 100/dia de atraso · bloqueio remoto a partir do 3º dia · 8.500 km/mês inclusos, excedente <b>R$ 10,00/km</b>.</div></div>'
    +'<div class="err" id="flErr"></div>'
    +'<div class="mact2"><button class="btn ghost" id="flC2">Cancelar</button><button class="btn" id="flS">Iniciar locação</button></div>',
@@ -1702,7 +1706,9 @@ function formLocacao(preVid){
       var uk=parseInt(o.querySelector('#flOilK').value||'0',10);
       var loc={id:'l'+Date.now()+'-'+Math.floor(Math.random()*999),clienteId:cid,clienteNome:c?c.nome:'',
         veiculoId:vid,placa:v.placa,veiculoNome:veiLabel(v),inicio:ini,fim:null,
-        kmEntrega:km,valorSem:parseInt(o.querySelector('#flP').value||'0',10)||0,status:'ativo',criado:Date.now()};
+        kmEntrega:km,valorSem:parseInt(o.querySelector('#flP').value||'0',10)||0,
+        caucao:parseInt(o.querySelector('#flCa').value||'0',10)||0,
+        status:'ativo',criado:Date.now()};
       await put('locacoes',loc);
       if(uk){
         v.oleoUlt=uk;
@@ -1784,7 +1790,7 @@ function pagLoc(id){
     else rows+='<div class="rowline"><span><b>Semana '+k+'</b> <span class="tiny">'+ds+' → '+de+'</span></span><span style="display:flex;gap:6px;align-items:center"><input type="date" id="pgD'+k+'" value="'+todayISO()+'" style="max-width:138px"><button class="btn ghost small" data-pay="'+k+'">Registrar</button></span></div>';
   }
   modal('<h3>💰 Semanas — '+esc(l.clienteNome||'')+'</h3>'
-   +'<div class="tiny" style="margin-bottom:6px"><b>'+esc(l.veiculoNome||'')+'</b> · '+esc(l.placa||'')+' · início '+fdt(l.inicio)+' · '+brl(l.valorSem||0)+'/sem<br><b>'+pgs.length+' semana(s) paga(s)</b> · '+(l.status==='ativo'?'locação ativa':'encerrada em '+(l.fim?fdt(l.fim):'—'))+'</div>'
+   +'<div class="tiny" style="margin-bottom:6px"><b>'+esc(l.veiculoNome||'')+'</b> · '+esc(l.placa||'')+' · início '+fdt(l.inicio)+' · '+brl(l.valorSem||0)+'/sem'+(l.caucao!=null?' · caução <b>'+brl(l.caucao)+'</b>':'')+'<br><b>'+pgs.length+' semana(s) paga(s)</b> · '+(l.status==='ativo'?'locação ativa':'encerrada em '+(l.fim?fdt(l.fim):'—'))+'</div>'
    +rows
    +'<div class="mact2"><button class="btn" id="pgF">Fechar</button></div>',
   function(o){
@@ -1810,7 +1816,7 @@ function histCliente(id){
    +'<div class="tiny" style="margin-bottom:8px">'+esc(c.cpf||'')+(c.tel?' · '+esc(c.tel):'')+(c.whatsapp?' · 📱 '+esc(c.whatsapp):'')+(c.obs?'<br>📝 '+esc(c.obs):'')+'</div>'
    +'<label class="f">Períodos de locação</label>'
    +(locs.length?locs.map(function(l){
-      return '<div class="rowline"><span><b>'+esc(l.veiculoNome||'')+'</b> · '+esc(l.placa||'')+'<br><span class="tiny">'+fdt(l.inicio)+' → '+(l.fim?fdt(l.fim):'—')+' · KM '+kmf(l.kmEntrega||0)+(l.kmDevolucao!=null?' → '+kmf(l.kmDevolucao):'')+' · <b>'+((l.pagamentos||[]).length)+' sem. pagas</b></span></span>'
+      return '<div class="rowline"><span><b>'+esc(l.veiculoNome||'')+'</b> · '+esc(l.placa||'')+'<br><span class="tiny">'+fdt(l.inicio)+' → '+(l.fim?fdt(l.fim):'—')+' · KM '+kmf(l.kmEntrega||0)+(l.kmDevolucao!=null?' → '+kmf(l.kmDevolucao):'')+(l.caucao!=null?' · caução '+brl(l.caucao):'')+' · <b>'+((l.pagamentos||[]).length)+' sem. pagas</b></span></span>'
        +'<b><span class="badge '+(l.status==='ativo'?'bad':'mut')+'">'+(l.status==='ativo'?'ativa':esc(l.status))+'</span></b></div>'}).join('')
      :'<div class="tiny">Sem locações.</div>')
    +'<div class="mact2"><button class="btn ghost" id="hcD" style="color:var(--danger)">🗑 Excluir cliente</button><button class="btn" id="hcF">Fechar</button></div>',
@@ -2258,5 +2264,5 @@ $('lgP').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin()});
 })();
 </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6581a34cefd4f6e',t:'MTc5NjUyNjY3Nw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6581a34cefd4f6e',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>
