@@ -99,6 +99,13 @@ textarea{min-height:70px;resize:vertical}
 .dtile{position:relative;border:1px solid var(--line2);border-radius:9px;overflow:hidden;background:var(--panel2)}
 .dtile img{width:100%;display:block;aspect-ratio:4/3;object-fit:cover}
 .dtile video{width:100%;display:block;aspect-ratio:4/3;object-fit:contain;background:#000}
+#gGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gcard{position:relative;border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:var(--panel);cursor:pointer}
+.gcard:active{border-color:var(--cy2)}
+.gcard img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.gcover{width:100%;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;font-size:34px;background:var(--panel2)}
+.gvb{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.72);color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;z-index:2}
+.gmeta{padding:7px 8px;font-size:11.5px;line-height:1.45}
 .dtile .lb{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.8));color:#fff;font-size:9.5px;font-weight:700;padding:12px 5px 4px}
 .dgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .cmp{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
@@ -273,6 +280,7 @@ footer b{color:var(--cy)}
       <button class="atbtn" data-go="sRel"><span class="ic">📊</span><b>Relatórios</b></button>
       <button class="atbtn" data-go="sConfig"><span class="ic">⚙️</span><b>Configurações</b></button>
       <button class="atbtn" data-go="sVist"><span class="ic">📋</span><b>Vistorias</b></button>
+      <button class="atbtn" data-go="sGaleria"><span class="ic">🖼</span><b>Galeria</b></button>
     </div>
   </div>
   <div class="card">
@@ -389,7 +397,9 @@ footer b{color:var(--cy)}
     <h3>Vistoria registrada!</h3>
     <div class="proto" id="okId"></div>
     <p id="okResumo"></p>
+    <div class="tiny" id="okDriveSt" style="margin:-4px 0 8px"></div>
     <div class="mact" style="justify-content:center">
+      <button class="btn ghost" id="okDrive">☁️ Enviar pro Drive</button>
       <button class="btn" id="okShare">📤 Enviar resumo no WhatsApp</button>
       <button class="btn ghost" id="okVer">Abrir registro completo</button>
       <button class="btn ghost" id="okNova">📷 Nova vistoria</button>
@@ -409,7 +419,23 @@ footer b{color:var(--cy)}
     <button data-hf="finalizada">Finalizadas</button>
   </div>
   <div id="hList"></div>
-  <button class="btn ghost" id="hVoltar">← Voltar</button>
+  <div class="mact noprint" style="margin-top:12px">
+    <button class="btn" id="hGal">🖼 Galeria de mídias</button>
+    <button class="btn ghost" id="hVoltar">← Voltar</button>
+  </div>
+</section>
+
+<!-- ================= GALERIA ================= -->
+<section class="screen" id="sGaleria">
+  <h2>🖼 Galeria de mídias <span>· provas de vistoria</span></h2>
+  <div class="sub">Fotos e vídeos guardados <b>neste aparelho</b> — toque para abrir a vistoria completa. Serve de prova do estado do carro, inclusive se o cliente negar avaria depois.</div>
+  <div style="display:flex;gap:8px;margin-bottom:12px">
+    <select id="gVei" style="flex:1;min-width:0"></select>
+    <input type="text" id="gQ" placeholder="🔍 cliente ou protocolo" style="flex:1.2;min-width:0">
+  </div>
+  <div id="gGrid"></div>
+  <div class="tiny" style="margin-top:10px">💡 Tudo fica salvo neste aparelho — use <b>💾 Salvar mídias</b> no detalhe da vistoria para guardar uma cópia fora do navegador (Arquivos/iCloud).</div>
+  <button class="btn ghost" id="gVoltar" style="margin-top:12px">← Voltar</button>
 </section>
 
 <!-- ================= DETALHE ================= -->
@@ -419,6 +445,8 @@ footer b{color:var(--cy)}
     <button class="btn ghost" id="dVoltar">← Voltar</button>
     <button class="btn" id="dPrint">🖨 Relatório (PDF)</button>
     <button class="btn ghost" id="dShare">📤 WhatsApp</button>
+    <button class="btn ghost" id="dExp">💾 Salvar mídias</button>
+    <button class="btn ghost" id="dDrive">☁️ Drive</button>
     <button class="btn ghost" id="dDel" style="color:var(--danger)">🗑 Excluir</button>
   </div>
 </section>
@@ -555,6 +583,19 @@ footer b{color:var(--cy)}
     <div class="mact2"><button class="btn" id="cSave">Salvar configurações</button></div>
   </div>
   <div class="card">
+    <h3>☁️ Google Drive (backup automático)</h3>
+    <label class="f">ID do cliente OAuth (Google Cloud)</label>
+    <input type="text" id="cDrive" placeholder="xxxx.apps.googleusercontent.com">
+    <div class="tiny" style="margin-top:6px">Crie em <b>console.cloud.google.com</b> → Credenciais → Criar credenciais → ID do cliente OAuth → tipo <b>Aplicativo Web</b>, com origem <b>https://herbertconradol.github.io</b>.</div>
+    <div class="tiny" id="cDriveSt" style="margin-top:6px"></div>
+    <div class="mact2">
+      <button class="btn ghost" id="cDriveSave">Salvar ID</button>
+      <button class="btn" id="cDriveConn">🔌 Conectar Google Drive</button>
+    </div>
+    <div class="mact2"><button class="btn ghost" id="cDriveSendAll">📤 Enviar todas as vistorias ainda não enviadas</button></div>
+    <div class="tiny" style="margin-top:6px">Toda vistoria sobe pra <b>AUGE Motors/Carros/{placa}/{protocolo}</b> (fotos e vídeos) com <b>atalho</b> em <b>Clientes/{nome}</b>.</div>
+  </div>
+  <div class="card">
     <h3>🔒 Alterar senha</h3>
     <label class="f">Senha atual</label><input type="password" id="sA">
     <div style="display:flex;gap:8px"><div style="flex:1"><label class="f">Nova senha</label><input type="password" id="sN"></div><div style="flex:1"><label class="f">Confirmar</label><input type="password" id="sC"></div></div>
@@ -642,7 +683,7 @@ async function rem(s,k){
   else MEM[s]=MEM[s].filter(function(x){return x.id!==k});
 }
 var REGS=[],CLIS=[],VEIS=[],GASTOS=[],MANUT=[],LOCS=[],CFG=null;
-var DRAFTID=null,HFILTER='',KMODE='s',MMODE='',FSFILTER='',LASTALERTS=[];
+var DRAFTID=null,HFILTER='',KMODE='s',MMODE='',FSFILTER='',LASTALERTS=[],GALBACK='sHist',DETFROM=null;
 
 /* ============ estado da vistoria ============ */
 var FOTOS={},DANOS=[],LASTID=null;
@@ -744,6 +785,7 @@ async function refreshHome(){
   renderManut();
   renderRel();
   updBell();
+  drRetryPend();
 }
 function addVeiModal(){
   modal('<h3>＋ Novo veículo</h3>'
@@ -840,6 +882,8 @@ async function salvarExec(cli,vei,km,justif){
     +(rec.oleoProx?'<br>Próxima troca de óleo: <b>'+kmf(rec.oleoProx)+'</b>':'')
     +(rec.danos.length?'<br>⚠️ '+rec.danos.length+' dano(s) registrado(s)':'<br>Sem danos novos');
   go('sOk');
+  updOkDrive(rec);
+  if(CFG&&CFG.driveId)drSend(rec,false);
 }
 async function salvarRasc(){
   var cli=CLIS.filter(function(c){return c.id===$('fCli').value})[0];
@@ -907,18 +951,48 @@ function renderHist(){
     if(HFILTER&&r.status!==HFILTER)return false;
     return !q||String(r.placa||'').toLowerCase().indexOf(q)>-1||String(r.cliente||'').toLowerCase().indexOf(q)>-1||String(r.id).toLowerCase().indexOf(q)>-1});
   $('hList').innerHTML=list.length?list.map(function(r){
-    var nf=Object.keys(r.fotos||{}).length;
+    var fk=Object.keys(r.fotos||{});
+    var nf=fk.filter(function(k){return typeof r.fotos[k]==='string'}).length;
+    var nfv=fk.length-nf;
     var ras=r.status==='rascunho';
     return '<div class="hitem" data-id="'+esc(r.id)+'">'
      +'<div class="top"><span class="id">'+esc(r.id)+'</span><span class="dt">'+dstr(r.ts)+'</span></div>'
      +'<div class="m"><b>'+esc(r.veiculo)+'</b> · '+esc(r.placa)+' · '+esc(r.cliente||'—')+'</div>'
      +'<div class="tags"><span class="chip">'+esc(r.tipo)+'</span>'+(r.km!=null?'<span class="chip">'+kmf(r.km)+'</span>':'')
-     +'<span class="chip">'+nf+' fotos</span>'
+     +'<span class="chip">📷 '+nf+' fotos</span>'
+     +(nfv?'<span class="chip">🎬 '+nfv+' vídeo(s)</span>':'')
      +(ras?'<span class="chip" style="border-color:var(--warn);color:var(--warn)">✎ rascunho — toque p/ continuar</span>'
         :(r.danos&&r.danos.length?'<span class="chip" style="border-color:var(--warn);color:var(--warn)">⚠️ '+r.danos.length+' dano(s)</span>'
         :'<span class="chip" style="border-color:var(--ok);color:var(--ok)">sem danos</span>'))
      +'</div></div>'}).join('')
     :'<div class="tiny">Nenhuma vistoria encontrada.</div>';
+}
+function renderGal(){
+  if(!$('gGrid'))return;
+  if($('gVei')){
+    var cur=$('gVei').value;
+    $('gVei').innerHTML='<option value="">Todos os veículos</option>'+VEIS.map(function(v){return '<option value="'+esc(v.placa)+'">'+esc(veiLabel(v))+' · '+esc(v.placa)+'</option>'}).join('');
+    if(VEIS.some(function(v){return v.placa===cur}))$('gVei').value=cur;
+  }
+  var q=($('gQ').value||'').toLowerCase().trim();
+  var vei=$('gVei')?$('gVei').value:'';
+  var list=REGS.slice().sort(function(a,b){return b.ts-a.ts}).filter(function(r){
+    var f=r.fotos||{};
+    if(!Object.keys(f).length)return false;
+    if(vei&&r.placa!==vei)return false;
+    return !q||String(r.placa||'').toLowerCase().indexOf(q)>-1||String(r.cliente||'').toLowerCase().indexOf(q)>-1||String(r.id).toLowerCase().indexOf(q)>-1;
+  });
+  $('gGrid').innerHTML=list.length?list.map(function(r){
+    var f=r.fotos||{},keys=Object.keys(f);
+    var imgs=keys.filter(function(k){return typeof f[k]==='string'});
+    var nf=imgs.length,nfv=keys.length-nf;
+    var cover=imgs.length?f[imgs[0]]:null;
+    return '<div class="gcard" data-gal="'+esc(r.id)+'">'
+      +(cover?'<img src="'+cover+'" loading="lazy" alt="">':'<div class="gcover">🎬</div>')
+      +(nfv?'<span class="gvb">▶ '+nfv+' vid</span>':'')
+      +'<div class="gmeta"><b>'+esc(r.tipo)+'</b> · '+dshort(r.ts)+'<br>'+esc(r.placa)+' · '+esc(r.cliente||'—')
+      +'<br><span style="color:var(--mut2)">📷 '+nf+' · 🎬 '+nfv+(r.status==='rascunho'?' · ✎ rascunho':'')+'</span></div></div>';
+  }).join(''):'<div class="tiny">Nenhuma mídia encontrada.</div>';
 }
 function prevOf(r){
   var p=null;
@@ -931,6 +1005,7 @@ function detHtml(r){
   h+='<h2>'+esc(r.id)+' <span>· '+esc(r.tipo)+'</span>'+(r.status==='rascunho'?' <span class="badge warn">rascunho</span>':'')+'</h2>';
   h+='<div class="sub">'+dstr(r.ts)+' · registrada por '+esc(r.confirma||'—')+(r.status==='rascunho'?' · <b style="color:var(--warn)">parcial — finalize pela lista</b>':' ✅')
     +(r.justificativa?'<br>⚠️ Justificativa administrativa: '+esc(r.justificativa):'')+'</div>';
+  h+='<div class="tiny" id="dDriveSt" style="margin:-2px 0 8px">'+drStHtml(r)+'</div>';
   h+='<div class="card"><h3>📄 Resumo</h3>'
    +'<div class="row"><span>Cliente</span><b>'+esc(r.cliente)+'</b></div>'
    +'<div class="row"><span>Veículo</span><b>'+esc(r.veiculo)+' · '+esc(r.placa)+'</b></div>'
@@ -974,11 +1049,155 @@ function detHtml(r){
 function openDet(id){
   var r=REGS.filter(function(x){return x.id===id})[0];
   if(!r)return;
+  DETFROM=(document.querySelector('.screen.on')||{id:''}).id||null;
   LASTID=id;
   $('detBox').innerHTML=detHtml(r);
   go('sDet');
 }
 
+
+/* ============ GOOGLE DRIVE ============ */
+var DRTOK=null,DRTOKEXP=0,DRBUSY=false,DRTRIED=false;
+(function(){try{var j=JSON.parse(localStorage.getItem('auge_drive_tok')||'null');if(j&&j.t&&j.e>Date.now()){DRTOK=j.t;DRTOKEXP=j.e}}catch(x){}})();
+function drNm(s){return String(s==null?'':s).replace(/[\\/:*?"<>|]+/g,'-').replace(/'/g,'’').replace(/\s+/g,' ').trim().substring(0,120)||'sem-nome'}
+function drLoadGis(){return new Promise(function(res,rej){
+  if(window.google&&google.accounts&&google.accounts.oauth2)return res();
+  var s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';
+  s.onload=function(){res()};s.onerror=function(){rej(new Error('gis'))};
+  document.head.appendChild(s);
+})}
+function drToken(silent){
+  if(DRTOK&&DRTOKEXP>Date.now()+120000)return Promise.resolve(DRTOK);
+  if(!CFG||!CFG.driveId)return Promise.resolve(null);
+  return drLoadGis().then(function(){
+    return new Promise(function(res){
+      var tc=google.accounts.oauth2.initTokenClient({
+        client_id:CFG.driveId,
+        scope:'https://www.googleapis.com/auth/drive.file',
+        callback:function(r){
+          if(r&&r.access_token){DRTOK=r.access_token;DRTOKEXP=Date.now()+(Number(r.expires_in)||3600)*1000;
+            try{localStorage.setItem('auge_drive_tok',JSON.stringify({t:DRTOK,e:DRTOKEXP}))}catch(x){}
+            res(DRTOK);
+          }else res(null);
+        },
+        error_callback:function(){res(null)}
+      });
+      try{tc.requestAccessToken(silent?{prompt:''}:{})}catch(e){res(null)}
+    });
+  }).catch(function(){return null});
+}
+async function drH(url,opts){
+  opts=opts||{};opts.headers=Object.assign({Authorization:'Bearer '+DRTOK},opts.headers||{});
+  var r=await fetch(url,opts);
+  if(!r.ok)throw new Error('drive HTTP '+r.status);
+  return r;
+}
+async function drMkFolder(parent,name){
+  var q="name='"+drNm(name)+"' and '"+parent+"' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false";
+  var r=await drH('https://www.googleapis.com/drive/v3/files?fields=files(id)&q='+encodeURIComponent(q));
+  var j=await r.json();
+  if(j.files&&j.files[0])return j.files[0].id;
+  var r2=await drH('https://www.googleapis.com/drive/v3/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:drNm(name),mimeType:'application/vnd.google-apps.folder',parents:[parent]})});
+  var j2=await r2.json();return j2.id;
+}
+async function drUpload(folder,name,blob){
+  var form=new FormData();
+  form.append('metadata',new Blob([JSON.stringify({name:name,parents:[folder]})],{type:'application/json'}));
+  form.append('file',blob);
+  var r=await drH('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',body:form});
+  var j=await r.json();return j.id;
+}
+async function drShortcut(parent,target,name){
+  var r=await drH('https://www.googleapis.com/drive/v3/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name,mimeType:'application/vnd.google-apps.shortcut',parents:[parent],shortcutDetails:{targetId:target}})});
+  return (await r.json()).id;
+}
+function drStHtml(r){
+  if(!r)return '';
+  if(r.driveSynced)return '☁️ <b style="color:var(--ok)">no Drive ✓</b> · '+dshort(r.driveTs||r.ts)+' · <span style="color:var(--mut2)">Carros/'+esc(drNm(r.placa))+'/'+esc(r.id)+'</span>';
+  if(r.drivePend)return '☁️ <span style="color:var(--warn)">pendente de envio</span> — toque em "☁️ Drive"';
+  if(!CFG||!CFG.driveId)return '☁️ <span style="color:var(--mut2)">não enviado — configure o Drive em Configurações</span>';
+  return '☁️ <span style="color:var(--mut2)">não enviado ainda</span>';
+}
+function updOkDrive(r){
+  var el=$('okDriveSt');if(!el)return;
+  el.innerHTML=r?drStHtml(r):'';
+  var b=$('okDrive');if(b)b.style.display=(r&&!r.driveSynced)?'':'none';
+}
+function updDetDrive(r){var el=$('dDriveSt');if(el)el.innerHTML=drStHtml(r)}
+function drCfgSt(){
+  var el=$('cDriveSt');if(!el)return;
+  var conn=!!(DRTOK&&DRTOKEXP>Date.now());
+  if(!CFG||!CFG.driveId)el.innerHTML='Status: <span style="color:var(--warn)">sem ID configurado</span>';
+  else if(conn)el.innerHTML='Status: <span style="color:var(--ok)">conectado ✓</span> — envio automático ativo';
+  else el.innerHTML='Status: <span style="color:var(--mut2)">ID salvo · ainda não conectado</span>';
+  var b=$('cDriveConn');if(b)b.textContent=conn?'⏏️ Desconectar':'🔌 Conectar Google Drive';
+}
+function drRetryPend(){
+  if(DRTRIED||DRBUSY||!CFG||!CFG.driveId||!navigator.onLine)return;
+  DRTRIED=true;
+  REGS.filter(function(r){return r.drivePend}).forEach(function(r){drSend(r,false)});
+}
+async function drSend(r,explicit){
+  if(!r||DRBUSY)return false;
+  if(!CFG||!CFG.driveId){if(explicit)toast('Antes: configure o ID do Google Drive em ⚙️ Configurações',true);return false}
+  if(r.driveSynced&&explicit){toast('Esta vistoria já está no Drive ✓');return false}
+  if(!navigator.onLine){r.drivePend=true;try{await put('registros',r)}catch(x){}updDetDrive(r);updOkDrive(r);if(explicit)toast('Sem internet — fica pendente',true);return false}
+  DRBUSY=true;
+  if(explicit)toast('☁️ Enviando pro Drive…');
+  try{
+    var tok=await drToken(!explicit);
+    if(!tok)throw new Error('sem acesso ao Drive');
+    var root=localStorage.getItem('auge_drive_root');
+    if(!root){root=await drMkFolder('root','AUGE Motors');localStorage.setItem('auge_drive_root',root)}
+    var carros=await drMkFolder(root,'Carros');
+    var pcar=await drMkFolder(carros,drNm(r.placa||'sem-placa'));
+    var pv=await drMkFolder(pcar,drNm(r.id));
+    var exist={};
+    try{
+      var qe="'"+pv+"' in parents and trashed=false";
+      var re=await drH('https://www.googleapis.com/drive/v3/files?fields=files(name)&q='+encodeURIComponent(qe));
+      var je=await re.json();(je.files||[]).forEach(function(x){if(x&&x.name)exist[x.name]=1});
+    }catch(x){}
+    var f=r.fotos||{},kl=Object.keys(f),names={};
+    GROUPS.forEach(function(g){g.slots.forEach(function(s){names[s[0]]=s[1]})});
+    VIDS.forEach(function(v){names[v[0]]=v[1]});
+    var n=0;
+    for(var i=0;i<kl.length;i++){
+      var k=kl[i],val=f[k];
+      var lab=(String(names[k]||k).replace(/[^\wÀ-ÿ]+/g,'-').replace(/^-+|-+$/g,'')||k);
+      var blob=null;
+      if(typeof val==='string'){try{blob=await (await fetch(val)).blob()}catch(x){}}
+      else if(typeof Blob!=='undefined'&&val instanceof Blob)blob=val;
+      if(!blob)continue;
+      var mt=blob.type||'',ext='jpg';
+      if(mt.indexOf('png')>-1)ext='png';else if(mt.indexOf('webp')>-1)ext='webp';
+      else if(mt.indexOf('mp4')>-1)ext='mp4';else if(mt.indexOf('quicktime')>-1)ext='mov';else if(mt.indexOf('webm')>-1)ext='webm';
+      var fname=(n+1<10?'0':'')+(n+1)+'-'+lab+'.'+ext;
+      if(exist[fname])continue;
+      n++;
+      await drUpload(pv,fname,blob);
+    }
+    var clis=await drMkFolder(root,'Clientes');
+    var pcl=await drMkFolder(clis,drNm(r.cliente||'sem-cliente'));
+    await drShortcut(pcl,pv,drNm(r.id+' · '+r.tipo+' · '+dshort(r.ts)));
+    r.driveSynced=true;r.drivePend=false;r.driveTs=Date.now();
+    try{await put('registros',r)}catch(x){}
+    var ir=REGS.filter(function(x){return x.id===r.id})[0];
+    if(ir){ir.driveSynced=true;ir.drivePend=false;ir.driveTs=r.driveTs}
+    DRBUSY=false;
+    updOkDrive(r);updDetDrive(r);drCfgSt();
+    toast('☁️ Enviado pro Drive ✓ ('+n+' arquivos + atalho do cliente)');
+    return true;
+  }catch(e){
+    DRBUSY=false;DRTRIED=false;
+    r.drivePend=true;try{await put('registros',r)}catch(x){}
+    var ir2=REGS.filter(function(x){return x.id===r.id})[0];
+    if(ir2)ir2.drivePend=true;
+    updOkDrive(r);updDetDrive(r);
+    if(explicit)toast('Falha ao enviar ('+(e&&e.message?e.message:'')+') — fica pendente',true);
+    return false;
+  }
+}
 /* ============ eventos ============ */
 document.addEventListener('click',function(e){
   var x=e.target.closest('[data-clr]');
@@ -1037,6 +1256,11 @@ $('btnIniciar').onclick=iniciar;
 $('btnHist').onclick=function(){renderHist();go('sHist')};
 $('hQ').addEventListener('input',renderHist);
 $('hVoltar').onclick=function(){go('sHome')};
+$('hGal').onclick=function(){GALBACK='sHist';renderGal();go('sGaleria')};
+$('gVoltar').onclick=function(){var b=(GALBACK&&GALBACK!=='sGaleria')?GALBACK:'sHome';if(b==='sHist')renderHist();go(b)};
+$('gQ').addEventListener('input',renderGal);
+if($('gVei'))$('gVei').addEventListener('change',renderGal);
+$('gGrid').addEventListener('click',function(e){var c=e.target.closest('[data-gal]');if(c)openDet(c.getAttribute('data-gal'))});
 $('btnDescartar').onclick=function(){
   if(confirm('Descartar esta vistoria? As fotos serão perdidas.')){FOTOS={};DANOS=[];DRAFTID=null;go('sStart')}
 };
@@ -1062,9 +1286,69 @@ $('okVer').onclick=function(){if(LASTID)openDet(LASTID)};
 $('okNova').onclick=function(){go('sStart');iniciarGuard()};
 function iniciarGuard(){window.scrollTo(0,0)}
 $('okHist').onclick=function(){renderHist();go('sHist')};
-$('dVoltar').onclick=function(){renderHist();go('sHist')};
+$('dVoltar').onclick=function(){if(DETFROM==='sGaleria'){renderGal();go('sGaleria')}else{renderHist();go('sHist')}};
 $('dPrint').onclick=function(){window.print()};
 $('dShare').onclick=function(){var r=REGS.filter(function(x){return x.id===LASTID})[0];if(r)share(r)};
+$('dExp').onclick=async function(){
+  var r=REGS.filter(function(x){return x.id===LASTID})[0];if(!r)return;
+  var names={};GROUPS.forEach(function(g){g.slots.forEach(function(s){names[s[0]]=s[1]})});VIDS.forEach(function(v){names[v[0]]=v[1]});
+  var f=r.fotos||{},files=[],kl=Object.keys(f);
+  if(!kl.length)return toast('Esta vistoria não tem mídias',true);
+  toast('Preparando '+kl.length+' arquivo(s)…');
+  for(var i=0;i<kl.length;i++){
+    var k=kl[i],val=f[k],lab=String(names[k]||k).replace(/[^\wÀ-ÿ]+/g,'-').replace(/^-+|-+$/g,'');
+    try{
+      if(typeof val==='string'){
+        var resp=await fetch(val);var bb=await resp.blob();
+        files.push(new File([bb],r.id+'_'+lab+'.jpg',{type:bb.type||'image/jpeg'}));
+      }else if(val instanceof Blob){
+        var mt=val.type||'video/mp4';
+        var ext=mt.indexOf('mp4')>-1?'mp4':(mt.indexOf('quicktime')>-1?'mov':(mt.indexOf('webm')>-1?'webm':'bin'));
+        files.push(new File([val],r.id+'_'+lab+'.'+ext,{type:mt}));
+      }
+    }catch(x){}
+  }
+  if(!files.length)return toast('Nenhuma mídia para exportar',true);
+  try{
+    if(navigator.canShare&&navigator.canShare({files:files})){
+      await navigator.share({files:files,title:'Vistoria '+r.id});
+      toast('Escolha "Salvar nos Arquivos" pra guardar a cópia ✓');return;
+    }
+  }catch(x){if(x&&x.name==='AbortError')return}
+  files.forEach(function(fl){
+    var a=document.createElement('a');a.href=URL.createObjectURL(fl);a.download=fl.name;
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href)},5000);
+  });
+  toast(files.length+' arquivo(s) para baixar ✓');
+};
+$('dDrive').onclick=function(){var r=REGS.filter(function(x){return x.id===LASTID})[0];if(r)drSend(r,true)};
+$('okDrive').onclick=function(){var r=REGS.filter(function(x){return x.id===LASTID})[0];if(r)drSend(r,true)};
+$('cDriveSave').onclick=async function(){
+  CFG.driveId=($('cDrive').value||'').trim();
+  await put('config',CFG);drCfgSt();
+  toast(CFG.driveId?'ID do Drive salvo ✅':'ID removido',!CFG.driveId);
+};
+$('cDriveConn').onclick=async function(){
+  var conn=DRTOK&&DRTOKEXP>Date.now();
+  if(conn){DRTOK=null;DRTOKEXP=0;try{localStorage.removeItem('auge_drive_tok')}catch(x){}drCfgSt();return toast('Desconectado do Drive')}
+  CFG.driveId=($('cDrive').value||'').trim();
+  if(!CFG.driveId)return toast('Cole primeiro o ID do Google Drive',true);
+  await put('config',CFG);
+  var t=await drToken(false);
+  drCfgSt();
+  toast(t?'Conectado ao Google Drive ✓':'Não conectou — confira o ID e a origem no Google Cloud',!t);
+};
+$('cDriveSendAll').onclick=async function(){
+  if(!CFG||!CFG.driveId)return toast('Salve e conecte o ID do Drive primeiro',true);
+  if(!navigator.onLine)return toast('Sem internet — tente depois',true);
+  var pend=REGS.filter(function(r){return !r.driveSynced&&r.status!=='rascunho'&&Object.keys(r.fotos||{}).length});
+  if(!pend.length)return toast('Tudo já está no Drive ✓');
+  toast('☁️ Enviando '+pend.length+' vistoria(s)…');
+  var n=0;
+  for(var i=0;i<pend.length;i++){if(await drSend(pend[i],false))n++}
+  toast(n===pend.length?('☁️ '+n+' vistoria(s) enviadas ✓'):('☁️ '+n+' de '+pend.length+' enviadas — as demais ficaram pendentes'),n!==pend.length);
+};
 $('dDel').onclick=async function(){
   if(!confirm('Excluir definitivamente esta vistoria?'))return;
   await rem('registros',LASTID);
@@ -2099,6 +2383,7 @@ function renderConfig(){
   if(!$('cA'))return;
   if(!CFG)return;
   $('cA').value=CFG.ant_atencao_km;$('cB').value=CFG.ant_alerta_km;
+  if($('cDrive')){$('cDrive').value=CFG.driveId||'';drCfgSt()}
   $('cV').value=CFG.vistoria_atraso_dias;$('cK').value=CFG.km_sem_update_dias;
   $('cfgWho').innerHTML='Logado como <b style="color:var(--txt)">'+esc(CFG.usuario)+'</b> · proprietário · dados locais deste aparelho.';
 }
@@ -2118,6 +2403,7 @@ document.addEventListener('click',function(e){
   if(!g)return;
   var s=g.getAttribute('data-go');
   if(s==='sHist'||s==='sVist'){renderHist();go('sHist');return}
+  if(s==='sGaleria'){GALBACK=(document.querySelector('.screen.on')||{id:'sHome'}).id;renderGal();go('sGaleria');return}
   if(s==='sKm'){renderKm();go('sKm');return}
   if(s==='sManut'){renderManut();go('sManut');return}
   if(s==='sFecha'){renderFecha();go('sFecha');return}
@@ -2222,6 +2508,7 @@ $('cSave').onclick=async function(){
   CFG.ant_alerta_km=parseInt($('cB').value||'500',10)||500;
   CFG.vistoria_atraso_dias=parseInt($('cV').value||'7',10)||7;
   CFG.km_sem_update_dias=parseInt($('cK').value||'8',10)||8;
+  if($('cDrive'))CFG.driveId=($('cDrive').value||'').trim();
   await put('config',CFG);await refreshHome();toast('Configurações salvas ✅');
 };
 $('sSave').onclick=async function(){
@@ -2263,6 +2550,6 @@ $('lgP').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin()});
   }
 })();
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a664aa4bca571352',t:'MTc5NjY1ODQwOA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a664aa4bca571352',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
