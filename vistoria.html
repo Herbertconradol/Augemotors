@@ -1813,7 +1813,7 @@ function fichaVeiculo(id){
    +'<div class="rowline"><span>Óleo</span><b>'+oilBadge(v)+'</b></div>'
    +'<div class="rowline"><span>Última troca</span><b>'+(v.oleoUlt?kmf(v.oleoUlt)+(v.oleoData?' em '+fdt(v.oleoData):''):'—')+'</b></div>'
    +'<div class="rowline"><span>Próxima troca</span><b>'+(v.oleoProx?kmf(v.oleoProx)+(v.oleoProxData?' ('+fdt(v.oleoProxData)+')':''):'—')+'</b></div>'
-   +(loc?'<div class="alert danger"><span class="ai">👤</span><div><b>Locação ativa:</b> '+esc(loc.clienteNome)+' · desde '+fdt(loc.inicio)+' · '+brl(loc.valorSem)+'/sem · KM entrega: '+kmf(loc.kmEntrega)+' · <b>'+((loc.pagamentos||[]).length)+' sem. pagas</b></div></div>':'')
+   +(loc?'<div class="alert danger"><span class="ai">👤</span><div><b>Locação ativa:</b> '+esc(loc.clienteNome)+' · desde '+fdt(loc.inicio)+' · '+brl(loc.valorSem)+(loc.periodo==='dia'?'/dia':'/sem')+' · KM entrega: '+kmf(loc.kmEntrega)+' · <b>'+((loc.pagamentos||[]).length)+(loc.periodo==='dia'?' dia(s) paga(s)':' sem. pagas')+'</b></div></div>':'')
    +(v.obs?'<div class="tiny" style="margin-top:6px">📝 '+esc(v.obs)+'</div>':'')
    +(abertas.length?'<div class="alert warn" style="margin-top:8px"><span class="ai">🔧</span><div>'+abertas.length+' OS em aberto: '+esc(abertas.map(function(m){return m.tipo}).join(', '))+'</div></div>':'')
    +'<div style="margin-top:10px"><label class="f">Últimas vistorias ('+vists.length+')</label>'
@@ -1857,12 +1857,12 @@ function renderCli(){
      +'<div class="rowline"><span>'+esc(c.cpf||'sem CPF')+' · '+esc(c.tel||c.whatsapp||'sem telefone')+'</span>'
      +'<b><button class="btn ghost small" data-hc="'+c.id+'">📂 Histórico</button></b></div></div>';
   }).join(''):'<div class="tiny">Nenhum cliente cadastrado. Toque em <b style="color:var(--txt)">＋ Novo cliente</b>.</div>';
-  $('lBox').innerHTML=LOCS.length?'<table><thead><tr><th>Veículo</th><th>Cliente</th><th>Início</th><th>Fim</th><th>KM</th><th>Valor/sem</th><th>Semanas</th><th>Status</th><th></th></tr></thead><tbody>'
+  $('lBox').innerHTML=LOCS.length?'<table><thead><tr><th>Veículo</th><th>Cliente</th><th>Início</th><th>Fim</th><th>KM</th><th>Valor</th><th>Pagamentos</th><th>Status</th><th></th></tr></thead><tbody>'
    +LOCS.slice().sort(function(a,b){return b.id.localeCompare(a.id)}).map(function(l){
      var b={ativo:['bad','ativa'],encerrado:['mut','encerrada'],suspenso:['warn','suspensa']}[l.status]||['mut',l.status];
      return '<tr><td><b>'+esc(l.veiculoNome||'')+'</b><br><span style="color:var(--mut2);font-size:11px">'+esc(l.placa||'')+'</span></td>'
       +'<td>'+esc(l.clienteNome||'—')+'</td><td>'+fdt(l.inicio)+'</td><td>'+(l.fim?fdt(l.fim):'—')+'</td>'
-      +'<td>'+kmf(l.kmEntrega||0)+(l.kmDevolucao!=null?' → '+kmf(l.kmDevolucao):'')+'</td><td>'+brl(l.valorSem||0)+'</td>'
+      +'<td>'+kmf(l.kmEntrega||0)+(l.kmDevolucao!=null?' → '+kmf(l.kmDevolucao):'')+'</td><td>'+brl(l.valorSem||0)+(l.periodo==='dia'?'/dia':'/sem')+'</td>'
       +'<td><button class="btn ghost small" data-pag="'+l.id+'">💰 '+(l.pagamentos||[]).length+' pagas'+(pendDe(l)?' ⚠️':'')+'</button></td>'
       +'<td><span class="badge '+b[0]+'">'+b[1]+'</span></td>'
       +'<td><button class="btn ghost small" data-edit="'+l.id+'">✏️ Editar</button> '+(l.status==='ativo'?'<button class="btn ghost small" data-fim="'+l.id+'">Encerrar</button>':'<button class="btn ghost small" data-reloc="'+l.id+'">Locar de novo</button> <button class="btn ghost small" data-del="'+l.id+'" style="color:var(--danger)">🗑</button>')+'</td></tr>';
@@ -1876,15 +1876,16 @@ function formCliente(){
    +'<div style="flex:1"><label class="f">Telefone</label><input id="fcF" type="tel" placeholder="(12) 9…"></div></div>'
    +'<div style="display:flex;gap:8px"><div style="flex:1"><label class="f">WhatsApp</label><input id="fcW" type="tel" placeholder="(12) 9…"></div>'
    +'<div style="flex:1"><label class="f">Observações</label><input id="fcO"></div></div>'
-   +'<div class="alert info" style="margin:8px 0"><span class="ai">🚗</span><div><b>Locação junto?</b> Escolha o veículo abaixo que a locação nasce com a <b>data que ele pegou o carro</b> e as <b>semanas já pagas</b>. Sem veículo, é só o cadastro.</div></div>'
+   +'<div class="alert info" style="margin:8px 0"><span class="ai">🚗</span><div><b>Locação junto?</b> Escolha o veículo abaixo que a locação nasce com a <b>data que ele pegou o carro</b> e as <b>semanas (ou diárias) já pagas</b>. Sem veículo, é só o cadastro.</div></div>'
    +'<label class="f">Veículo para locar (opcional)</label><select id="fcV"><option value="">— cadastrar só o cliente —</option>'
    +disp.map(function(v){return '<option value="'+v.id+'" data-km="'+(v.kmAtual||0)+'" data-uk="'+(v.oleoUlt!=null?v.oleoUlt:'')+'" data-ud="'+esc(v.oleoData||'')+'">'+esc(veiLabel(v))+' · '+esc(v.placa)+' · '+kmf(v.kmAtual||0)+'</option>'}).join('')+'</select>'
    +'<div id="fcLoc" style="display:none">'
    +'<div style="display:flex;gap:8px"><div style="flex:1"><label class="f">Data que pegou o carro *</label><input type="date" id="fcDt" value="'+todayISO()+'"></div>'
    +'<div style="flex:1"><label class="f">KM na entrega *</label><input type="number" id="fcK" value="0"></div></div>'
-   +'<div style="display:flex;gap:8px"><div style="flex:1"><label class="f">Valor semanal (R$)</label><input type="number" id="fcP" value="900"></div>'
+   +'<label class="f">Tipo de cobrança</label><select id="fcPer"><option value="sem">📅 Semanal (por semana)</option><option value="dia">🗓 Diária (por dia)</option></select>'
+   +'<div style="display:flex;gap:8px"><div style="flex:1"><label class="f" id="fcPLab">Valor semanal (R$)</label><input type="number" id="fcP" value="900"></div>'
    +'<div style="flex:1"><label class="f">Caução (R$)</label><input type="number" id="fcCa" value="1000"></div></div>'
-   +'<div style="display:flex;gap:8px"><div style="flex:1"><label class="f">Semanas pagas na entrega *</label><input type="number" id="fcPg" value="1" min="0"></div>'
+   +'<div style="display:flex;gap:8px"><div style="flex:1"><label class="f" id="fcPgLb">Semanas pagas na entrega *</label><input type="number" id="fcPg" value="1" min="0"></div>'
    +'<div class="tiny" style="flex:1.2;align-self:center">caução cobrada na assinatura (padrão R$ 1.000) — é só trocar o valor</div></div>'
    +'<div style="display:flex;gap:8px"><div style="flex:1"><label class="f">Última troca de óleo — KM</label><input type="number" id="fcOK"></div>'
    +'<div style="flex:1.1"><label class="f">Data da última troca</label><input type="date" id="fcOD"></div></div>'
@@ -1906,6 +1907,8 @@ function formCliente(){
     o.querySelector('#fcV').onchange=upOil;
     o.querySelector('#fcOK').addEventListener('input',upOil);
     upOil();
+    var perUp=function(){var d=o.querySelector('#fcPer').value==='dia';o.querySelector('#fcPLab').textContent=d?'Valor diário (R$)':'Valor semanal (R$)';o.querySelector('#fcPgLb').textContent=d?'Dias pagos na entrega *':'Semanas pagas na entrega *'};
+    o.querySelector('#fcPer').onchange=perUp;perUp();
     o.querySelector('#fcC').onclick=closeModal;
     o.querySelector('#fcS').onclick=async function(){
       var n=o.querySelector('#fcN').value.trim();
@@ -1929,6 +1932,7 @@ function formCliente(){
         var loc={id:'l'+Date.now()+'-'+Math.floor(Math.random()*999),clienteId:c.id,clienteNome:c.nome,
           veiculoId:vid,placa:v.placa,veiculoNome:veiLabel(v),inicio:ini,fim:null,
           kmEntrega:km,valorSem:parseInt(o.querySelector('#fcP').value||'0',10)||0,
+          periodo:o.querySelector('#fcPer').value==='dia'?'dia':'sem',
           caucao:parseInt(o.querySelector('#fcCa').value||'0',10)||0,
           status:'ativo',criado:Date.now(),pagamentos:pgs};
         await put('locacoes',loc);
@@ -1957,7 +1961,8 @@ function formLocacao(preVid){
    +'<div style="display:flex;gap:8px"><div style="flex:1"><label class="f">Última troca de óleo — KM</label><input type="number" id="flOilK" placeholder="ex.: 45.000"></div>'
    +'<div style="flex:1.1"><label class="f">Data da última troca</label><input type="date" id="flOilD"></div></div>'
    +'<div class="tiny" id="flHint" style="margin-top:6px"></div>'
-   +'<div style="display:flex;gap:8px"><div style="flex:1"><label class="f">Valor semanal (R$)</label><input type="number" id="flP" value="900"></div>'
+   +'<label class="f">Tipo de cobrança</label><select id="flPer"><option value="sem">📅 Semanal (por semana)</option><option value="dia">🗓 Diária (por dia)</option></select>'
+   +'<div style="display:flex;gap:8px"><div style="flex:1"><label class="f" id="flPLab">Valor semanal (R$)</label><input type="number" id="flP" value="900"></div>'
    +'<div style="flex:1"><label class="f">Caução (R$)</label><input type="number" id="flCa" value="1000"></div></div>'
    +'<div class="alert info" style="margin-top:8px"><span class="ai">ℹ️</span><div>Regras padrão: caução R$ 1.000 na assinatura · multa R$ 100/dia de atraso · bloqueio remoto a partir do 3º dia · 8.500 km/mês inclusos, excedente <b>R$ 10,00/km</b>.</div></div>'
    +'<div class="err" id="flErr"></div>'
@@ -1976,7 +1981,9 @@ function formLocacao(preVid){
     o.querySelector('#flV').onchange=upOil;
     o.querySelector('#flOilK').addEventListener('input',upOil);
     upOil();
-    if(preVid){var prev=LOCS.filter(function(x){return x.veiculoId===preVid}).sort(function(a,b){return String(b.inicio).localeCompare(String(a.inicio))})[0];if(prev&&prev.valorSem)o.querySelector('#flP').value=prev.valorSem}
+    var perUp=function(){var d=o.querySelector('#flPer').value==='dia';o.querySelector('#flPLab').textContent=d?'Valor diário (R$)':'Valor semanal (R$)'};
+    o.querySelector('#flPer').onchange=perUp;perUp();
+    if(preVid){var prev=LOCS.filter(function(x){return x.veiculoId===preVid}).sort(function(a,b){return String(b.inicio).localeCompare(String(a.inicio))})[0];if(prev&&prev.valorSem)o.querySelector('#flP').value=prev.valorSem;if(prev&&prev.periodo){o.querySelector('#flPer').value=prev.periodo==='dia'?'dia':'sem';perUp()}}
     o.querySelector('#flC2').onclick=closeModal;
     o.querySelector('#flS').onclick=async function(){
       var vid=o.querySelector('#flV').value,cid=o.querySelector('#flC').value;
@@ -1991,6 +1998,7 @@ function formLocacao(preVid){
       var loc={id:'l'+Date.now()+'-'+Math.floor(Math.random()*999),clienteId:cid,clienteNome:c?c.nome:'',
         veiculoId:vid,placa:v.placa,veiculoNome:veiLabel(v),inicio:ini,fim:null,
         kmEntrega:km,valorSem:parseInt(o.querySelector('#flP').value||'0',10)||0,
+        periodo:o.querySelector('#flPer').value==='dia'?'dia':'sem',
         caucao:parseInt(o.querySelector('#flCa').value||'0',10)||0,
         status:'ativo',criado:Date.now()};
       await put('locacoes',loc);
@@ -2013,15 +2021,18 @@ function editarLoc(id){
    +'<label class="f">Cliente *</label><select id="elC">'+CLIS.map(function(c){return '<option value="'+c.id+'"'+(c.id===l.clienteId?' selected':'')+'>'+esc(c.nome)+'</option>'}).join('')+'</select>'
    +'<div style="display:flex;gap:8px"><div style="flex:1"><label class="f">Início *</label><input type="date" id="elI" value="'+esc(l.inicio||'')+'"></div>'
    +'<div style="flex:1"><label class="f">KM na entrega *</label><input type="number" id="elK" value="'+(l.kmEntrega!=null?l.kmEntrega:0)+'"></div></div>'
-   +'<div style="display:flex;gap:8px"><div style="flex:1"><label class="f">Valor semanal (R$)</label><input type="number" id="elP" value="'+(l.valorSem||0)+'"></div>'
+   +'<label class="f">Tipo de cobrança</label><select id="elPer"><option value="sem">📅 Semanal (por semana)</option><option value="dia">🗓 Diária (por dia)</option></select>'
+   +'<div style="display:flex;gap:8px"><div style="flex:1"><label class="f" id="elPLab">Valor semanal (R$)</label><input type="number" id="elP" value="'+(l.valorSem||0)+'"></div>'
    +'<div style="flex:1"><label class="f">Caução (R$)</label><input type="number" id="elCa" value="'+(l.caucao!=null?l.caucao:1000)+'"></div></div>'
    +(ativo?'':'<div style="display:flex;gap:8px"><div style="flex:1"><label class="f">Data da devolução</label><input type="date" id="elF" value="'+esc(l.fim||'')+'"></div>'
      +'<div style="flex:1"><label class="f">KM na devolução</label><input type="number" id="elKd" value="'+(l.kmDevolucao!=null?l.kmDevolucao:'')+'"></div></div>')
-   +'<div class="tiny" style="margin-top:6px">Semanas pagas ficam no botão 💰 da lista. Trocando o cliente, o contrato passa pro novo locatário.</div>'
+   +'<div class="tiny" style="margin-top:6px">Os pagamentos ficam no botão 💰 da lista. Trocando o cliente, o contrato passa pro novo locatário.</div>'
    +'<div class="err" id="elErr"></div>'
    +'<div class="mact2"><button class="btn ghost" id="elX">Cancelar</button><button class="btn" id="elS">Salvar alterações</button></div>',
   function(o){
     o.querySelector('#elX').onclick=closeModal;
+    var perUp=function(){var d=o.querySelector('#elPer').value==='dia';o.querySelector('#elPLab').textContent=d?'Valor diário (R$)':'Valor semanal (R$)'};
+    o.querySelector('#elPer').value=(l.periodo==='dia'?'dia':'sem');o.querySelector('#elPer').onchange=perUp;perUp();
     o.querySelector('#elS').onclick=async function(){
       var cid=o.querySelector('#elC').value;
       var ini=o.querySelector('#elI').value;
@@ -2033,6 +2044,7 @@ function editarLoc(id){
       l.inicio=ini;
       l.kmEntrega=parseInt(o.querySelector('#elK').value||'0',10)||0;
       l.valorSem=parseInt(o.querySelector('#elP').value||'0',10)||0;
+      l.periodo=o.querySelector('#elPer').value==='dia'?'dia':'sem';
       l.caucao=parseInt(o.querySelector('#elCa').value||'0',10)||0;
       var ef=o.querySelector('#elF');
       if(ef){
@@ -2054,7 +2066,7 @@ function encerrarLoc(id){
   var l=LOCS.filter(function(x){return x.id===id})[0];if(!l||l.status!=='ativo')return;
   var v=veiById(l.veiculoId);
   modal('<h3>🔚 Devolução do veículo</h3>'
-   +'<div class="tiny" style="margin-bottom:8px"><b>'+esc(l.veiculoNome||'')+'</b> · '+esc(l.placa||'')+'<br>Cliente: '+esc(l.clienteNome||'—')+' · desde '+fdt(l.inicio)+' · '+brl(l.valorSem||0)+'/sem</div>'
+   +'<div class="tiny" style="margin-bottom:8px"><b>'+esc(l.veiculoNome||'')+'</b> · '+esc(l.placa||'')+'<br>Cliente: '+esc(l.clienteNome||'—')+' · desde '+fdt(l.inicio)+' · '+brl(l.valorSem||0)+(l.periodo==='dia'?'/dia':'/sem')+'</div>'
    +'<div style="display:flex;gap:8px"><div style="flex:1"><label class="f">Data da devolução *</label><input type="date" id="edD" value="'+todayISO()+'"></div>'
    +'<div style="flex:1"><label class="f">KM na devolução *</label><input type="number" id="edK" value="'+(v?(v.kmAtual||0):0)+'"></div></div>'
    +'<div class="tiny" style="margin-top:6px">A KM fica salva na locação <b>e atualiza a frota</b> — na próxima locação do carro ela já vem preenchida, é só trocar o cliente.</div>'
@@ -2093,11 +2105,19 @@ function semDe(l,ref){
   var e=Math.floor((d-ini)/86400000);if(e<0)return 1;
   return (e%7===0)?Math.max(Math.floor(e/7),1):Math.floor(e/7)+1;
 }
+function diaDe(l,ref){
+  var ini=new Date(l.inicio+'T00:00:00');if(isNaN(ini))return 1;
+  var d=ref?new Date(ref+'T00:00:00'):new Date();d.setHours(0,0,0,0);
+  var e=Math.floor((d-ini)/86400000);if(e<0)return 1;
+  return e+1;
+}
 function totalSemanas(l){
-  if(l.status==='ativo')return semDe(l);
+  var dia=l.periodo==='dia';
+  if(l.status==='ativo')return dia?diaDe(l):semDe(l);
   var ini=new Date(l.inicio+'T00:00:00');var fim=new Date((l.fim||l.inicio)+'T00:00:00');
   if(isNaN(ini))return 1;
   var e=Math.floor((fim-ini)/86400000);if(e<0)e=0;
+  if(dia)return Math.max(e+1,1);
   return (e%7===0)?Math.max(Math.floor(e/7),1):Math.floor(e/7)+1;
 }
 function pendDe(l){
@@ -2112,14 +2132,17 @@ function pagLoc(id){
   var maior=0;pgs.forEach(function(p){if(p.sem>maior)maior=p.sem});
   var tot=Math.max(totalSemanas(l),maior);
   var rows='';
+  var dia=l.periodo==='dia';
   for(var k=1;k<=tot;k++){
     var p=pgs.filter(function(x){return x.sem===k})[0];
-    var ds=fdt(semISO(l.inicio,(k-1)*7)),de=fdt(semISO(l.inicio,k*7-1));
-    if(p)rows+='<div class="rowline"><span><b>Semana '+k+'</b> <span class="tiny">'+ds+' → '+de+'</span></span><b><span class="badge ok">paga em '+fdt(p.data)+'</span></b></div>';
-    else rows+='<div class="rowline"><span><b>Semana '+k+'</b> <span class="tiny">'+ds+' → '+de+'</span></span><span style="display:flex;gap:6px;align-items:center"><input type="date" id="pgD'+k+'" value="'+todayISO()+'" style="max-width:138px"><button class="btn ghost small" data-pay="'+k+'">Registrar</button></span></div>';
+    var lbl=dia?('Dia '+k):('Semana '+k);
+    var rng=dia?fdt(semISO(l.inicio,k-1)):(fdt(semISO(l.inicio,(k-1)*7))+' → '+fdt(semISO(l.inicio,k*7-1)));
+    if(p)rows+='<div class="rowline"><span><b>'+lbl+'</b> <span class="tiny">'+rng+'</span></span><b><span class="badge ok">paga em '+fdt(p.data)+'</span></b></div>';
+    else rows+='<div class="rowline"><span><b>'+lbl+'</b> <span class="tiny">'+rng+'</span></span><span style="display:flex;gap:6px;align-items:center"><input type="date" id="pgD'+k+'" value="'+todayISO()+'" style="max-width:138px"><button class="btn ghost small" data-pay="'+k+'">Registrar</button></span></div>';
   }
-  modal('<h3>💰 Semanas — '+esc(l.clienteNome||'')+'</h3>'
-   +'<div class="tiny" style="margin-bottom:6px"><b>'+esc(l.veiculoNome||'')+'</b> · '+esc(l.placa||'')+' · início '+fdt(l.inicio)+' · '+brl(l.valorSem||0)+'/sem'+(l.caucao!=null?' · caução <b>'+brl(l.caucao)+'</b>':'')+'<br><b>'+pgs.length+' semana(s) paga(s)</b> · '+(l.status==='ativo'?'locação ativa':'encerrada em '+(l.fim?fdt(l.fim):'—'))+'</div>'
+  var diaP=l.periodo==='dia';
+  modal('<h3>💰 '+(diaP?'Dias':'Semanas')+' — '+esc(l.clienteNome||'')+'</h3>'
+   +'<div class="tiny" style="margin-bottom:6px"><b>'+esc(l.veiculoNome||'')+'</b> · '+esc(l.placa||'')+' · início '+fdt(l.inicio)+' · '+brl(l.valorSem||0)+(diaP?'/dia':'/sem')+(l.caucao!=null?' · caução <b>'+brl(l.caucao)+'</b>':'')+'<br><b>'+pgs.length+(diaP?' dia(s) paga(s)':' semana(s) paga(s)')+'</b> · '+(l.status==='ativo'?'locação ativa':'encerrada em '+(l.fim?fdt(l.fim):'—'))+'</div>'
    +rows
    +'<div class="mact2"><button class="btn" id="pgF">Fechar</button></div>',
   function(o){
@@ -2133,7 +2156,7 @@ function pagLoc(id){
         await put('locacoes',l);
         await refreshHome();
         closeModal();pagLoc(id);
-        toast('Semana '+k+' registrada como paga ✅');
+        toast((l.periodo==='dia'?'Dia ':'Semana ')+k+' registrada como paga ✅');
       };
     });
   });
@@ -2145,7 +2168,7 @@ function histCliente(id){
    +'<div class="tiny" style="margin-bottom:8px">'+esc(c.cpf||'')+(c.tel?' · '+esc(c.tel):'')+(c.whatsapp?' · 📱 '+esc(c.whatsapp):'')+(c.obs?'<br>📝 '+esc(c.obs):'')+'</div>'
    +'<label class="f">Períodos de locação</label>'
    +(locs.length?locs.map(function(l){
-      return '<div class="rowline"><span><b>'+esc(l.veiculoNome||'')+'</b> · '+esc(l.placa||'')+'<br><span class="tiny">'+fdt(l.inicio)+' → '+(l.fim?fdt(l.fim):'—')+' · KM '+kmf(l.kmEntrega||0)+(l.kmDevolucao!=null?' → '+kmf(l.kmDevolucao):'')+(l.caucao!=null?' · caução '+brl(l.caucao):'')+' · <b>'+((l.pagamentos||[]).length)+' sem. pagas</b></span></span>'
+      return '<div class="rowline"><span><b>'+esc(l.veiculoNome||'')+'</b> · '+esc(l.placa||'')+'<br><span class="tiny">'+fdt(l.inicio)+' → '+(l.fim?fdt(l.fim):'—')+' · KM '+kmf(l.kmEntrega||0)+(l.kmDevolucao!=null?' → '+kmf(l.kmDevolucao):'')+(l.caucao!=null?' · caução '+brl(l.caucao):'')+' · <b>'+((l.pagamentos||[]).length)+(l.periodo==='dia'?' dia(s) paga(s)':' sem. pagas')+'</b></span></span>'
        +'<b><span class="badge '+(l.status==='ativo'?'bad':'mut')+'">'+(l.status==='ativo'?'ativa':esc(l.status))+'</span></b></div>'}).join('')
      :'<div class="tiny">Sem locações.</div>')
    +'<div class="mact2"><button class="btn ghost" id="hcD" style="color:var(--danger)">🗑 Excluir cliente</button><button class="btn" id="hcF">Fechar</button></div>',
@@ -2597,6 +2620,6 @@ $('lgP').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin()});
   }
 })();
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6660ad05962fa78',t:'MTc5NjY3Mjg0Nw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6660ad05962fa78',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
