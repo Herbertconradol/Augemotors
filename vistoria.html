@@ -1865,7 +1865,7 @@ function renderCli(){
       +'<td>'+kmf(l.kmEntrega||0)+(l.kmDevolucao!=null?' → '+kmf(l.kmDevolucao):'')+'</td><td>'+brl(l.valorSem||0)+'</td>'
       +'<td><button class="btn ghost small" data-pag="'+l.id+'">💰 '+(l.pagamentos||[]).length+' pagas'+(pendDe(l)?' ⚠️':'')+'</button></td>'
       +'<td><span class="badge '+b[0]+'">'+b[1]+'</span></td>'
-      +'<td>'+(l.status==='ativo'?'<button class="btn ghost small" data-fim="'+l.id+'">Encerrar</button>':'<button class="btn ghost small" data-reloc="'+l.id+'">Locar de novo</button> <button class="btn ghost small" data-del="'+l.id+'" style="color:var(--danger)">🗑</button>')+'</td></tr>';
+      +'<td><button class="btn ghost small" data-edit="'+l.id+'">✏️ Editar</button> '+(l.status==='ativo'?'<button class="btn ghost small" data-fim="'+l.id+'">Encerrar</button>':'<button class="btn ghost small" data-reloc="'+l.id+'">Locar de novo</button> <button class="btn ghost small" data-del="'+l.id+'" style="color:var(--danger)">🗑</button>')+'</td></tr>';
   }).join('')+'</tbody></table>':'<div class="tiny">Nenhuma locação registrada.</div>';
 }
 function formCliente(){
@@ -2002,6 +2002,51 @@ function formLocacao(preVid){
       }
       closeModal();await refreshHome();
       toast('Locação iniciada ✅');
+    };
+  });
+}
+function editarLoc(id){
+  var l=LOCS.filter(function(x){return x.id===id})[0];if(!l)return;
+  var ativo=l.status==='ativo';
+  modal('<h3>✏️ Editar locação</h3>'
+   +'<div class="tiny" style="margin-bottom:8px"><b>'+esc(l.veiculoNome||'')+'</b> · '+esc(l.placa||'')+'<br>O veículo não muda aqui — pra trocar o carro, encerre e inicie outra locação.</div>'
+   +'<label class="f">Cliente *</label><select id="elC">'+CLIS.map(function(c){return '<option value="'+c.id+'"'+(c.id===l.clienteId?' selected':'')+'>'+esc(c.nome)+'</option>'}).join('')+'</select>'
+   +'<div style="display:flex;gap:8px"><div style="flex:1"><label class="f">Início *</label><input type="date" id="elI" value="'+esc(l.inicio||'')+'"></div>'
+   +'<div style="flex:1"><label class="f">KM na entrega *</label><input type="number" id="elK" value="'+(l.kmEntrega!=null?l.kmEntrega:0)+'"></div></div>'
+   +'<div style="display:flex;gap:8px"><div style="flex:1"><label class="f">Valor semanal (R$)</label><input type="number" id="elP" value="'+(l.valorSem||0)+'"></div>'
+   +'<div style="flex:1"><label class="f">Caução (R$)</label><input type="number" id="elCa" value="'+(l.caucao!=null?l.caucao:1000)+'"></div></div>'
+   +(ativo?'':'<div style="display:flex;gap:8px"><div style="flex:1"><label class="f">Data da devolução</label><input type="date" id="elF" value="'+esc(l.fim||'')+'"></div>'
+     +'<div style="flex:1"><label class="f">KM na devolução</label><input type="number" id="elKd" value="'+(l.kmDevolucao!=null?l.kmDevolucao:'')+'"></div></div>')
+   +'<div class="tiny" style="margin-top:6px">Semanas pagas ficam no botão 💰 da lista. Trocando o cliente, o contrato passa pro novo locatário.</div>'
+   +'<div class="err" id="elErr"></div>'
+   +'<div class="mact2"><button class="btn ghost" id="elX">Cancelar</button><button class="btn" id="elS">Salvar alterações</button></div>',
+  function(o){
+    o.querySelector('#elX').onclick=closeModal;
+    o.querySelector('#elS').onclick=async function(){
+      var cid=o.querySelector('#elC').value;
+      var ini=o.querySelector('#elI').value;
+      var e=o.querySelector('#elErr');
+      if(!cid||!ini){e.textContent='Cliente e data de início são obrigatórios.';e.style.display='block';return}
+      var c=cliById(cid);
+      if(!c){e.textContent='Cliente não encontrado.';e.style.display='block';return}
+      l.clienteId=cid;l.clienteNome=c.nome;
+      l.inicio=ini;
+      l.kmEntrega=parseInt(o.querySelector('#elK').value||'0',10)||0;
+      l.valorSem=parseInt(o.querySelector('#elP').value||'0',10)||0;
+      l.caucao=parseInt(o.querySelector('#elCa').value||'0',10)||0;
+      var ef=o.querySelector('#elF');
+      if(ef){
+        l.fim=ef.value||null;
+        var ekd=o.querySelector('#elKd');
+        if(ekd&&ekd.value!==''){
+          l.kmDevolucao=parseInt(ekd.value,10);
+          var v=veiById(l.veiculoId);
+          if(v&&l.kmDevolucao!=null&&(v.kmAtual||0)<l.kmDevolucao){v.kmAtual=l.kmDevolucao;await put('veiculos',v)}
+        }else if(ekd){l.kmDevolucao=null}
+      }
+      await put('locacoes',l);
+      closeModal();await refreshHome();
+      toast('Locação atualizada ✅');
     };
   });
 }
@@ -2440,6 +2485,8 @@ $('cBox').addEventListener('click',function(e){
   if(b)histCliente(b.getAttribute('data-hc'));
 });
 $('lBox').addEventListener('click',function(e){
+  var ed=e.target.closest('[data-edit]');
+  if(ed){editarLoc(ed.getAttribute('data-edit'));return}
   var b=e.target.closest('[data-fim]');
   if(b){encerrarLoc(b.getAttribute('data-fim'));return}
   var p=e.target.closest('[data-pag]');
@@ -2550,6 +2597,6 @@ $('lgP').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin()});
   }
 })();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a664aa4bca571352',t:'MTc5NjY1ODQwOA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a664aa4bca571352',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
