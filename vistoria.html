@@ -188,7 +188,7 @@ nav.tabs button.on{color:var(--cy);background:rgba(255,30,66,.09);font-weight:80
 .tw th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut2);padding:7px 8px;border-bottom:1px solid var(--line2)}
 .tw td{padding:8px;border-bottom:1px dashed var(--line);color:var(--mut);vertical-align:top}
 .tw td b{color:var(--txt)}
-.atgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.atgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .atbtn{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 4px;text-align:center;cursor:pointer;color:var(--mut);font-size:10px;font-family:inherit}
 .atbtn:hover{border-color:var(--cy);color:var(--txt)}
 .atbtn .ic{display:block;font-size:20px;margin-bottom:4px}
@@ -284,6 +284,7 @@ footer b{color:var(--cy)}
       <button class="atbtn" data-go="sKm"><span class="ic">📏</span><b>Quilometragem</b></button>
       <button class="atbtn" data-go="sManut"><span class="ic">🔧</span><b>Manutenções</b></button>
       <button class="atbtn" data-go="sFecha"><span class="ic">📅</span><b>Fechamento</b></button>
+      <button class="atbtn" data-go="sPag"><span class="ic">💳</span><b>Pagamentos</b></button>
       <button class="atbtn" data-go="sRel"><span class="ic">📊</span><b>Relatórios</b></button>
       <button class="atbtn" data-go="sConfig"><span class="ic">⚙️</span><b>Configurações</b></button>
       <button class="atbtn" data-go="sVist"><span class="ic">📋</span><b>Vistorias</b></button>
@@ -352,7 +353,7 @@ footer b{color:var(--cy)}
   <div class="sub" id="vWho"></div>
 
   <div class="prog noprint">
-    <div class="t"><span>Progresso</span><span id="progT">0/21</span></div>
+    <div class="t"><span>Progresso</span><span id="progT">0/23</span></div>
     <div class="bar" id="progB"><i></i></div>
     <div class="tiny" style="margin-top:6px" id="progD">11 fotos + 2 vídeos obrigatórios · 8 itens de checklist</div>
   </div>
@@ -433,6 +434,14 @@ footer b{color:var(--cy)}
     <button class="btn" id="hGal">🖼 Galeria de mídias</button>
     <button class="btn ghost" id="hVoltar">← Voltar</button>
   </div>
+</section>
+
+<!-- ================= PAGAMENTOS ================= -->
+<section class="screen" id="sPag">
+  <h2>Pagamentos <span>· valor, dia, semana e mês</span></h2>
+  <div class="sub">Edite tudo certinho de cada carro: <b>valor pago</b>, <b>dia</b>, <b>semana</b> (ou dia nº na diária) e veja o <b>mês</b> de cada pagamento.</div>
+  <div id="pgList"></div>
+  <div class="mact noprint" style="margin-top:12px"><button class="btn ghost" id="pgVoltar">← Voltar</button></div>
 </section>
 
 <!-- ================= GALERIA ================= -->
@@ -702,7 +711,7 @@ function vurl(k){if(VURL[k])URL.revokeObjectURL(VURL[k]);VURL[k]=URL.createObjec
 var GROUPS=[
  {t:'1 · Funilaria — os 4 lados',s:'tire de frente, traseira e laterais, com o carro parado',slots:[['f1','Frontal',1],['f2','Traseira',1],['f3','Lateral esquerda',1],['f4','Lateral direita',1]]},
  {t:'2 · Pneus',s:'cada pneu + estepe',slots:[['p1','Dianteiro esq.',1],['p2','Dianteiro dir.',1],['p3','Traseiro esq.',1],['p4','Traseiro dir.',1],['p5','Estepe',0]]},
- {t:'3 · Interior',s:'painel, bancos (frente e trás) e avarias',slots:[['i1','Painel',1],['i2','Bancos dianteiros',1],['i5','Bancos traseiros',1],['i3','Porta-malas',0],['i4','Avarias em detalhe',0],['i6','Avarias em detalhe 2',0],['i7','Avarias em detalhe 3',0]]},
+ {t:'3 · Interior',s:'painel, bancos (frente e trás) e avarias',slots:[['i1','Painel',1],['i2a','Banco do motorista',1],['i2b','Banco do passageiro',1],['i5','Bancos traseiros',1],['i3','Porta-malas',0],['i4','Avarias em detalhe',0],['i6','Avarias em detalhe 2',0],['i7','Avarias em detalhe 3',0]]},
  {t:'4 · Hodômetro',s:'foto + leitura = obrigatório',slots:[['h1','Foto do hodômetro',1]]}
 ];
 var CK=['Pneus calibrados e sem desgaste','Lanternas e setas funcionando','Freios normais','Óleo no nível · painel sem alertas','Sem avarias novas na lataria','Interior limpo, sem objetos','Documentos + estepe/macaco/chave','Ar-condicionado e multimídia ok'];
@@ -863,6 +872,7 @@ function fillSel(){
 }
 async function refreshHome(){
   REGS=await getAll('registros');CLIS=await getAll('clientes');VEIS=await getAll('veiculos');GASTOS=await getAll('gastos');
+  REGS.forEach(function(r){var f=r.fotos;if(f&&f.i2!=null&&f.i2a==null)f.i2a=f.i2});
   MANUT=await getAll('manut');LOCS=await getAll('locacoes');
   var cfgs=await getAll('config');
   CFG=cfgs.filter(function(c){return c.id==='cfg1'})[0]||null;
@@ -1023,6 +1033,7 @@ function carregarRasc(r){
   if(r.oleoUlt!=null)$('fOilK').value=r.oleoUlt;
   if(r.oleoData)$('fOilD').value=r.oleoData;
   FOTOS=Object.assign({},r.fotos||{});
+  if(FOTOS.i2!=null&&FOTOS.i2a==null)FOTOS.i2a=FOTOS.i2;
   DANOS=(r.danos||[]).slice();
   DRAFTID=r.id;
   $('vTipo').textContent='· '+r.tipo;
@@ -1064,8 +1075,8 @@ function renderHist(){
     return !q||String(r.placa||'').toLowerCase().indexOf(q)>-1||String(r.cliente||'').toLowerCase().indexOf(q)>-1||String(r.id).toLowerCase().indexOf(q)>-1});
   $('hList').innerHTML=list.length?list.map(function(r){
     var fk=Object.keys(r.fotos||{});
-    var nf=fk.filter(function(k){return typeof r.fotos[k]==='string'}).length;
-    var nfv=fk.length-nf;
+    var nf=fk.filter(function(k){return typeof r.fotos[k]==='string' && !(k==='i2'&&r.fotos.i2a)}).length;
+    var nfv=fk.filter(function(k){return typeof r.fotos[k]!=='string'}).length;
     var ras=r.status==='rascunho';
     return '<div class="hitem" data-id="'+esc(r.id)+'">'
      +'<div class="top"><span class="id">'+esc(r.id)+'</span><span class="dt">'+dstr(r.ts)+'</span></div>'
@@ -1174,6 +1185,64 @@ function openDet(id){
 }
 
 
+/* ============ PAGAMENTOS (edição completa) ============ */
+function mesBR(iso){if(!iso||String(iso).length<7)return '—';var m=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];var p=String(iso).split('-');return (m[(+p[1]-1)]||'?')+'/'+p[0]}
+function renderPag(){
+  var locs=LOCS.slice().sort(function(a,b){if(a.status!==b.status)return a.status==='ativo'?-1:1;return (b.criado||0)-(a.criado||0)});
+  var h='';
+  if(!locs.length)h='<div class="empty">Nenhuma locação ainda — registre uma em Veículos → Locação.</div>';
+  locs.forEach(function(l){
+    var pgs=(l.pagamentos||[]).slice().sort(function(a,b){return (a.sem||0)-(b.sem||0)});
+    var dia=l.periodo==='dia';
+    var pago=0,meses={};
+    pgs.forEach(function(p){var v=(p.valor!=null?p.valor:(l.valorSem||0));pago+=v;var mk=(p.data||'').slice(0,7);if(mk)meses[mk]=(meses[mk]||0)+v});
+    var prev=(totalSemanas(l)||0)*(l.valorSem||0);
+    h+='<div class="card"><div class="rowline"><span><b>'+esc(l.veiculoNome||'')+'</b> <span class="tiny">'+esc(l.placa||'')+' · '+esc(l.clienteNome||'')+'</span></span><span class="badge '+(l.status==='ativo'?'ok':'')+'">'+(l.status==='ativo'?'ativa':'encerrada')+'</span></div>';
+    h+='<div class="tiny" style="margin:4px 0">💰 previsto <b>'+brl(prev)+'</b> · pago <b>'+brl(pago)+'</b>'+(l.caucao!=null?' · caução '+brl(l.caucao):'')+'</div>';
+    h+='<div class="tiny" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">'+(Object.keys(meses).length?Object.keys(meses).sort().map(function(k){return '<span class="chip">📅 '+mesBR(k+'-01')+': <b>'+brl(meses[k])+'</b></span>'}).join(''):'<span class="chip">nenhum pagamento ainda</span>')+'</div>';
+    h+='<div class="tiny" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px;opacity:.7"><b style="min-width:56px">nº</b><b style="min-width:140px">Dia (data)</b><b style="min-width:104px">Valor pago</b><b>Mês</b></div>';
+    pgs.forEach(function(p,idx){
+      h+='<div class="rowline" data-loc="'+esc(l.id)+'" data-idx="'+idx+'" style="align-items:center;gap:6px;flex-wrap:wrap">'
+        +'<input type="number" class="pgSem" min="1" step="1" value="'+(p.sem||'')+'" style="max-width:56px" title="Semana (ou dia nº)">'
+        +'<input type="date" class="pgData" value="'+esc(p.data||'')+'" style="max-width:146px">'
+        +'<input type="number" class="pgVal" min="0" step="0.01" value="'+(p.valor!=null?p.valor:(l.valorSem||0))+'" style="max-width:104px" title="Valor pago">'
+        +'<span class="tiny" style="min-width:70px">'+mesBR(p.data)+'</span>'
+        +'<button class="btn ghost small pgDel" title="Apagar pagamento">✕</button>'
+        +'</div>';
+    });
+    h+='<div class="rowline" data-loc="'+esc(l.id)+'" style="margin-top:8px"><span class="tiny">'+(dia?'dias':'semanas')+' pagos: <b>'+pgs.length+'</b></span><button class="btn ghost small pgAdd">＋ Pagamento</button></div>';
+    h+='</div>';
+  });
+  $('pgList').innerHTML=h;
+}
+$('pgVoltar').onclick=function(){go('sHome')};
+$('pgList').addEventListener('change',async function(e){
+  var row=e.target.closest('[data-loc]');if(!row)return;
+  var l=LOCS.filter(function(x){return x.id===row.getAttribute('data-loc')})[0];if(!l)return;
+  var idx=parseInt(row.getAttribute('data-idx'),10);var p=(l.pagamentos||[])[idx];if(!p)return;
+  if(e.target.classList.contains('pgSem')){var n=parseInt(e.target.value,10);if(!(n>0)){renderPag();return}p.sem=n}
+  if(e.target.classList.contains('pgData')){p.data=e.target.value}
+  if(e.target.classList.contains('pgVal')){var v=parseFloat(e.target.value);p.valor=isNaN(v)?0:v}
+  l.pagamentos.sort(function(a,b){return (a.sem||0)-(b.sem||0)});
+  await put('locacoes',l);await refreshHome();renderPag();toast('Pagamento atualizado ✅');
+});
+$('pgList').addEventListener('click',async function(e){
+  var row=e.target.closest('[data-loc]');if(!row)return;
+  var l=LOCS.filter(function(x){return x.id===row.getAttribute('data-loc')})[0];if(!l)return;
+  if(e.target.closest('.pgDel')){
+    var idx=parseInt(row.getAttribute('data-idx'),10);
+    if(!confirm('Apagar este pagamento? Não dá pra desfazer.'))return;
+    (l.pagamentos||[]).splice(idx,1);
+    await put('locacoes',l);await refreshHome();renderPag();toast('Pagamento apagado');
+  }
+  if(e.target.closest('.pgAdd')){
+    var maior=0;(l.pagamentos||[]).forEach(function(x){if((x.sem||0)>maior)maior=x.sem});
+    l.pagamentos=(l.pagamentos||[]);
+    l.pagamentos.push({sem:maior+1,data:todayISO(),valor:l.valorSem||0});
+    l.pagamentos.sort(function(a,b){return (a.sem||0)-(b.sem||0)});
+    await put('locacoes',l);await refreshHome();renderPag();toast('Pagamento adicionado ✅');
+  }
+});
 /* ============ GOOGLE DRIVE ============ */
 var DRTOK=null,DRTOKEXP=0,DRBUSY=false,DRTRIED=false;
 (function(){try{var j=JSON.parse(localStorage.getItem('auge_drive_tok')||'null');if(j&&j.t&&j.e>Date.now()){DRTOK=j.t;DRTOKEXP=j.e}}catch(x){}})();
@@ -1394,7 +1463,11 @@ $('gQ').addEventListener('input',renderGal);
 if($('gVei'))$('gVei').addEventListener('change',renderGal);
 $('gGrid').addEventListener('click',function(e){var c=e.target.closest('[data-gal]');if(c)openDet(c.getAttribute('data-gal'))});
 $('btnDescartar').onclick=function(){
-  if(confirm('Descartar esta vistoria? As fotos serão perdidas.')){FOTOS={};DANOS=[];DRAFTID=null;go('sStart')}
+  if(confirm('Descartar esta vistoria? As fotos serão perdidas.')){
+    FOTOS={};DANOS=[];DRAFTID=null;
+    var tc=$('tipoChips');if(tc)tc.querySelectorAll('button').forEach(function(x,i){x.classList.toggle('on',i===0)});
+    updCliBlock();go('sStart');
+  }
 };
 $('ckList').addEventListener('click',function(e){
   var a=e.target.closest('[data-cka]');
@@ -2619,6 +2692,7 @@ document.addEventListener('click',function(e){
   if(s==='sFecha'){renderFecha();go('sFecha');return}
   if(s==='sRel'){renderRel();go('sRel');return}
   if(s==='sConfig'){renderConfig();go('sConfig');return}
+  if(s==='sPag'){renderPag();go('sPag');return}
   go(s);
 });
 $('homeGastos').addEventListener('click',function(){renderGastos();go('sGastos')});
@@ -2762,6 +2836,5 @@ $('lgP').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin()});
   }
 })();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a674d6d9cfe123b4',t:'MTc5NjgyODAwNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a674d6d9cfe123b4',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
