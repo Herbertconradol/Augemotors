@@ -306,10 +306,12 @@ footer b{color:var(--cy)}
   <div class="sub">O cliente vem até a AUGE · você fotografa tudo pela câmera, o registro fica na ficha do carro e dá pra <b>comparar com a vistoria anterior</b>.</div>
 
   <div class="card">
+    <div id="cliBlock">
     <h3>👤 Cliente</h3>
     <div style="display:flex;gap:8px">
       <select id="fCli" style="flex:1"></select>
       <button class="add" id="btnNovoCli">＋ Novo</button>
+    </div>
     </div>
 
     <h3 style="margin-top:16px">🚗 Veículo</h3>
@@ -323,6 +325,7 @@ footer b{color:var(--cy)}
       <button class="on" data-t="Entrega (PDI)">🔑 Entrega (PDI)</button>
       <button data-t="Semanal">📅 Semanal</button>
       <button data-t="Devolução">🔚 Devolução</button>
+      <button data-t="1ª vistoria (carro novo)">🆕 Carro novo</button>
     </div>
 
     <h3 style="margin-top:16px">🛢️ Óleo (controle 10.000 km)</h3>
@@ -897,12 +900,19 @@ function addVeiModal(){
       var v={id:'v'+Date.now(),modelo:m,placa:p,oleoUlt:uk||null,oleoProx:uk?uk+10000:null};
       await put('veiculos',v);closeModal();await refreshHome();$('fVei').value=v.id;
       toast('Veículo cadastrado ✅');
+      if(confirm('Fazer a 1ª vistoria (registro de entrada) deste carro novo agora?')){
+        document.querySelectorAll('#tipoChips button').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-t')==='1ª vistoria (carro novo)')});
+        updCliBlock();
+        iniciar();
+      }
     };
   });
 }
 
 /* ============ iniciar / salvar ============ */
 function tipoAtual(){var b=document.querySelector('#tipoChips button.on');return b?b.getAttribute('data-t'):'Entrega (PDI)'}
+function modoNovo(){return tipoAtual()==='1ª vistoria (carro novo)'}
+function updCliBlock(){var cb=$('cliBlock');if(cb)cb.style.display=modoNovo()?'none':''}
 function lastKmOf(placa){
   var last=null;
   REGS.forEach(function(r){
@@ -911,19 +921,21 @@ function lastKmOf(placa){
 }
 function iniciar(){
   var errs=[];
-  if(!$('fCli').value)errs.push('Cadastre/selecione o cliente');
+  var mn=modoNovo();
+  if(!mn&&!$('fCli').value)errs.push('Cadastre/selecione o cliente');
   if(!$('fVei').value)errs.push('Cadastre/selecione o veículo');
   if(errs.length){var e=$('hErr');e.innerHTML='• '+errs.join('<br>• ');e.style.display='block';return}
   $('hErr').style.display='none';
+  updCliBlock();
   FOTOS={};DANOS=[];DRAFTID=null;
   CKST=CK.map(function(){return null});CKOBS=CK.map(function(){return''});
-  var cli=CLIS.filter(function(c){return c.id===$('fCli').value})[0];
+  var cli=mn?null:CLIS.filter(function(c){return c.id===$('fCli').value})[0];
   var vei=VEIS.filter(function(v){return v.id===$('fVei').value})[0];
   $('vTipo').textContent='· '+tipoAtual();
-  $('vWho').innerHTML='<b style="color:var(--txt)">'+esc(cli.nome)+'</b> · '+esc(vei.modelo)+' <b style="color:var(--txt)">'+esc(vei.placa)+'</b>';
+  $('vWho').innerHTML='<b style="color:var(--txt)">'+esc(mn?'🚗 Carro novo — registro de entrada':(cli?cli.nome:''))+'</b> · '+esc(vei.modelo)+' <b style="color:var(--txt)">'+esc(vei.placa)+'</b>'+(mn?' <span class="badge warn">1ª vistoria</span>':'');
   var lk=lastKmOf(vei.placa);
   $('kmH').innerHTML=lk?('Última leitura registrada: <b>'+kmf(lk.km)+'</b> em '+dshort(lk.ts)+' — não pode ser menor.'):'Primeira leitura deste veículo — registre o KM atual do painel.';
-  $('vKm').value='';$('vObs').value='';$('vConf').value=cli.nome;$('vConfOk').checked=false;
+  $('vKm').value='';$('vObs').value='';$('vConf').value=cli?cli.nome:'';$('vConfOk').checked=false;
   renderTiles();renderVids();renderCk();renderDanos();updProg();
   go('sVist');
 }
@@ -933,7 +945,7 @@ function novoProto(){
 }
 async function salvar(){
   var errs=[];
-  var cli=CLIS.filter(function(c){return c.id===$('fCli').value})[0];
+  var cli=modoNovo()?null:CLIS.filter(function(c){return c.id===$('fCli').value})[0];
   var vei=VEIS.filter(function(v){return v.id===$('fVei').value})[0];
   GROUPS.forEach(function(g){g.slots.forEach(function(s){
     if(s[2]&&!FOTOS[s[0]])errs.push('Foto obrigatória: '+s[1]);
@@ -958,7 +970,7 @@ async function salvarExec(cli,vei,km,justif){
   var ckN=Object.keys(ckObj).filter(function(k){return ckObj[k]===true}).length;
   var ckProbN=Object.keys(ckObj).filter(function(k){return ckObj[k]===false}).length;
   var rec={id:DRAFTID||novoProto(),ts:Date.now(),tipo:tipoAtual(),status:'finalizada',
-    cliente:cli.nome,clienteId:cli.id,veiculo:veiLabel(vei),placa:vei.placa,veiculoId:vei.id,
+    cliente:cli?cli.nome:'Registro de entrada',clienteId:cli?cli.id:null,veiculo:veiLabel(vei),placa:vei.placa,veiculoId:vei.id,
     km:km,oleoUlt:parseInt($('fOilK').value||'0',10)||null,oleoData:$('fOilD').value||null,
     oleoProx:(parseInt($('fOilK').value||'0',10))?parseInt($('fOilK').value,10)+10000:null,
     checklist:ckObj,ckObs:ckObs,danos:DANOS.slice(),obs:$('vObs').value.trim(),
@@ -983,15 +995,15 @@ async function salvarExec(cli,vei,km,justif){
   if(CFG&&CFG.driveId)drSend(rec,false);
 }
 async function salvarRasc(){
-  var cli=CLIS.filter(function(c){return c.id===$('fCli').value})[0];
+  var cli=modoNovo()?null:CLIS.filter(function(c){return c.id===$('fCli').value})[0];
   var vei=VEIS.filter(function(v){return v.id===$('fVei').value})[0];
-  if(!cli||!vei){var e=$('vErr');e.innerHTML='• Selecione cliente e veículo antes de salvar o rascunho';e.style.display='block';return}
+  if((!cli&&!modoNovo())||!vei){var e=$('vErr');e.innerHTML='• Selecione '+(modoNovo()?'o veículo':'cliente e veículo')+' antes de salvar o rascunho';e.style.display='block';return}
   $('vErr').style.display='none';
   var ckObj={};CK.forEach(function(t,i){if(CKST[i]!==null&&CKST[i]!==undefined)ckObj[i]=CKST[i]});
   var ckObs={};CK.forEach(function(t,i){if(CKST[i]===false&&(CKOBS[i]||'').trim())ckObs[i]=CKOBS[i].trim()});
   var kmRaw=$('vKm').value;
   var rec={id:DRAFTID||novoProto(),ts:Date.now(),tipo:tipoAtual(),status:'rascunho',
-    cliente:cli.nome,clienteId:cli.id,veiculo:veiLabel(vei),placa:vei.placa,veiculoId:vei.id,
+    cliente:cli?cli.nome:'Registro de entrada',clienteId:cli?cli.id:null,veiculo:veiLabel(vei),placa:vei.placa,veiculoId:vei.id,
     km:kmRaw===''?null:parseInt(kmRaw,10),
     oleoUlt:parseInt($('fOilK').value||'0',10)||null,oleoData:$('fOilD').value||null,
     oleoProx:(parseInt($('fOilK').value||'0',10))?parseInt($('fOilK').value,10)+10000:null,
@@ -1007,6 +1019,7 @@ function carregarRasc(r){
   if($('fVei')&&r.veiculoId)$('fVei').value=r.veiculoId;
   document.querySelectorAll('#tipoChips button').forEach(function(x){
     x.classList.toggle('on',x.getAttribute('data-t')===r.tipo)});
+  updCliBlock();
   if(r.oleoUlt!=null)$('fOilK').value=r.oleoUlt;
   if(r.oleoData)$('fOilD').value=r.oleoData;
   FOTOS=Object.assign({},r.fotos||{});
@@ -1282,9 +1295,11 @@ async function drSend(r,explicit){
       n++;
       await drUpload(pv,fname,blob);
     }
-    var clis=await drMkFolder(root,'Clientes');
-    var pcl=await drMkFolder(clis,drNm(r.cliente||'sem-cliente'));
-    await drShortcut(pcl,pv,drNm(r.id+' · '+r.tipo+' · '+dshort(r.ts)));
+    if(r.clienteId){
+      var clis=await drMkFolder(root,'Clientes');
+      var pcl=await drMkFolder(clis,drNm(r.cliente||'sem-cliente'));
+      await drShortcut(pcl,pv,drNm(r.id+' · '+r.tipo+' · '+dshort(r.ts)));
+    }
     r.driveSynced=true;r.drivePend=false;r.driveTs=Date.now();
     try{await put('registros',r)}catch(x){}
     var ir=REGS.filter(function(x){return x.id===r.id})[0];
@@ -1360,6 +1375,7 @@ document.querySelectorAll('#tipoChips button').forEach(function(b){
   b.addEventListener('click',function(){
     document.querySelectorAll('#tipoChips button').forEach(function(x){x.classList.remove('on')});
     b.classList.add('on');
+    updCliBlock();
   });
 });
 $('fOilK').addEventListener('input',function(){
@@ -2746,6 +2762,6 @@ $('lgP').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin()});
   }
 })();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a66685d25c23d79f',t:'MTc5NjY3Nzg4NQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a66685d25c23d79f',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a674d6d9cfe123b4',t:'MTc5NjgyODAwNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a674d6d9cfe123b4',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
